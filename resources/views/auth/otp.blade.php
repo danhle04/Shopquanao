@@ -1,6 +1,6 @@
 @extends('layouts.auth')
 
-@section('title', 'Xác minh OTP - Quần Áo Shop')
+@section('title', 'Xác minh OTP - KINETIC ROOTS')
 
 @section('content')
     <h2 class="text-sm font-bold text-[#e63946] uppercase tracking-wider mb-2">Xác minh</h2>

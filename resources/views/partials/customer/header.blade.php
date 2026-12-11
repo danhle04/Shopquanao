@@ -8,7 +8,7 @@
 </div>
 
 <header class="customer-header">
-    <a href="{{ route('home') }}" class="brand">REBEL ST<span>.</span></a>
+    <a href="{{ route('home') }}" class="brand">KINETIC ROOTS</a>
 
     <nav class="main-nav">
         <a href="{{ route('home') }}">Trang chủ</a>

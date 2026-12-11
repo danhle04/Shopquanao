@@ -1,5 +1,5 @@
 <aside class="admin-sidebar" style="display: flex; flex-direction: column; min-height: 100vh;">
-    <a href="{{ route('admin.dashboard') }}" class="admin-brand">REBEL<span>ADMIN</span></a>
+    <a href="{{ route('admin.dashboard') }}" class="admin-brand">KINETIC ROOTS<span>ADMIN</span></a>
 
     <nav class="admin-nav">
         <a href="{{ route('admin.dashboard') }}" class="{{ request()->routeIs('admin.dashboard') ? 'active' : '' }}">

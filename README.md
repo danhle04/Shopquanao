@@ -1,4 +1,4 @@
-# Quần Áo Shop
+# KINETIC ROOTS
 
 Ứng dụng cửa hàng quần áo xây dựng bằng Laravel. Dự án có giao diện mua sắm cho khách hàng và khu vực quản trị sản phẩm, danh mục, tài khoản và đơn hàng.
 

@@ -1,6 +1,6 @@
 @extends('layouts.admin')
 
-@section('title', 'Thống kê - Quản trị REBEL ST.')
+@section('title', 'Thống kê - Quản trị KINETIC ROOTS')
 @section('kicker', 'Tổng quan hệ thống')
 @section('page_title', 'Thống kê')
 

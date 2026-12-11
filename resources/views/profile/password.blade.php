@@ -1,6 +1,6 @@
 @extends('layouts.profile')
 
-@section('title', 'Thay đổi mật khẩu - Quần Áo Shop')
+@section('title', 'Thay đổi mật khẩu - KINETIC ROOTS')
 
 @section('content')
     <h1 class="text-3xl font-extrabold uppercase mb-8">Thay Đổi Mật Khẩu</h1>

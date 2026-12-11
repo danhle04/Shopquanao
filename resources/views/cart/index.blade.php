@@ -1,11 +1,11 @@
 @extends('layouts.customer')
 
-@section('title', 'REBEL ST. - Túi hàng của bạn')
+@section('title', 'KINETIC ROOTS - Túi hàng của bạn')
 
 @section('content')
     <div class="container" style="padding-top: 40px; padding-bottom: 80px;">
 
-        <!-- Tiêu đề trang đơn giản, đậm chất REBEL -->
+        <!-- Tiêu đề trang đơn giản, đậm chất KINETIC ROOTS -->
         <h1
             style="font-family: var(--font-display); font-size: 2.5rem; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 30px; color: var(--text); padding-left:40px;">
             TÚI HÀNG <span

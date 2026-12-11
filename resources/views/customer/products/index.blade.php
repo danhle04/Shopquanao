@@ -1,6 +1,6 @@
 @extends('layouts.customer')
 
-@section('title', 'REBEL ST. - Sản phẩm')
+@section('title', 'KINETIC ROOTS - Sản phẩm')
 
 @section('content')
 <section class="shop-hero">

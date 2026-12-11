@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>@yield('title', 'Xác thực - Quần Áo Shop')</title>
+    <title>@yield('title', 'Xác thực - KINETIC ROOTS')</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="bg-[#F7F6F2] text-[#1a1a1a] font-sans antialiased min-h-screen flex items-center justify-center p-4"

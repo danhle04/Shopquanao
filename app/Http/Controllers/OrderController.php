@@ -189,7 +189,7 @@ class OrderController extends Controller
                 $vnp_HashSecret = env('VNPAY_HASH_SECRET');
 
                 $vnp_TxnRef = $order->id;
-                $vnp_OrderInfo = "Thanh toan don hang #" . $order->id . " tai REBEL ST";
+                $vnp_OrderInfo = "Thanh toan don hang #" . $order->id . " tai KINETIC ROOTS";
                 $vnp_OrderType = "billpayment";
                 $vnp_Amount = $totalAmount * 100; // Nhân 100 theo cấu trúc tiền tệ VNPAY
                 $vnp_Locale = "vn";

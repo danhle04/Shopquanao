@@ -1,6 +1,6 @@
 @extends('layouts.customer')
 
-@section('title', 'REBEL ST. - Thanh toán an toàn')
+@section('title', 'KINETIC ROOTS - Thanh toán an toàn')
 
 @section('content')
 <div class="shop-layout" style="margin-top: 30px; margin-bottom: 60px; align-items: start; gap: 40px; display: flex; flex-wrap: wrap;">

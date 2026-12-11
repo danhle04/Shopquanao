@@ -1,6 +1,6 @@
 @extends('layouts.customer')
 
-@section('title', 'REBEL ST. - ' . $product->name)
+@section('title', 'KINETIC ROOTS - ' . $product->name)
 
 @section('content')
 <div class="container" style="max-width: 1200px; margin: 40px auto; padding: 0 20px; font-family: var(--font-ui, sans-serif);">

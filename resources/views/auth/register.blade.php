@@ -1,6 +1,6 @@
 @extends('layouts.auth')
 
-@section('title', 'Đăng ký - Quần Áo Shop')
+@section('title', 'Đăng ký - KINETIC ROOTS')
 
 @section('content')
     <h2 class="text-sm font-bold text-[#e63946] uppercase tracking-wider mb-2">Đăng Ký</h2>

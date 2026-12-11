@@ -34,7 +34,7 @@ class ChatbotController extends Controller
             $shopData = json_encode($categories->toArray(), JSON_UNESCAPED_UNICODE);
 
             //  System Prompt
-            $systemPrompt = "Bạn là nhân viên tư vấn ảo của Quần Áo Shop. Nhiệm vụ của bạn là tư vấn nhiệt tình, thân thiện và chuyên nghiệp.
+            $systemPrompt = "Bạn là nhân viên tư vấn ảo của KINETIC ROOTS. Nhiệm vụ của bạn là tư vấn nhiệt tình, thân thiện và chuyên nghiệp.
             QUY TẮC NGHIÊM NGẶT:
             - CHỈ trả lời các thông tin liên quan đến sản phẩm, danh mục, kích cỡ dựa trên [DỮ LIỆU CỬA HÀNG] được cung cấp bên dưới.
             - Để tính giá một kích cỡ cụ thể: Giá = base_price (của product) + extra_price (của size đó).

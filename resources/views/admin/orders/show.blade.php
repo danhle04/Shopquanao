@@ -1,6 +1,6 @@
 @extends('layouts.admin')
 
-@section('title', 'Chi tiết đơn hàng — REBEL ST.')
+@section('title', 'Chi tiết đơn hàng — KINETIC ROOTS')
 @section('kicker', 'Hệ thống vận hành')
 @section('page_title')
     ĐƠN HÀNG #RS-{{ str_pad($order->id, 5, '0', STR_PAD_LEFT) }}
@@ -209,7 +209,7 @@
         border-color: var(--text);
     }
 
-    /* Nút lưu thô ráp đặc trưng REBEL ST. */
+    /* Nút lưu thô ráp đặc trưng KINETIC ROOTS */
     .admin-btn-save {
         width: 100%;
         background: var(--text);

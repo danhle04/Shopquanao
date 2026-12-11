@@ -100,7 +100,7 @@
     }
 </style>
 
-<!-- SCRIPT BẮN PHÁO HOA ĂN MỪNG ĐƠN HÀNG (Đồng bộ dải màu thương hiệu: Đen, Đỏ REBEL, Xanh lá thành công) -->
+<!-- SCRIPT BẮN PHÁO HOA ĂN MỪNG ĐƠN HÀNG (Đồng bộ dải màu thương hiệu: Đen, Đỏ KINETIC ROOTS, Xanh lá thành công) -->
 <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
 <script>
     window.addEventListener('DOMContentLoaded', () => {

@@ -1,6 +1,6 @@
 <footer class="customer-footer">
     <div class="footer-brand">
-        <div class="brand">REBEL ST<span>.</span></div>
+        <div class="brand">KINETIC ROOTS</div>
         <p>Local streetwear brand dành cho những bạn trẻ thích phong cách tối giản, cá tính và dễ mặc mỗi ngày.</p>
     </div>
 
@@ -59,7 +59,7 @@
                 localStorage.setItem('rebel_newsletter_emails', JSON.stringify(savedEmails));
             }
 
-            message.textContent = 'Đã ghi nhận email của bạn. REBEL ST. sẽ gửi thông tin mới nhất khi có drop mới.';
+            message.textContent = 'Đã ghi nhận email của bạn. KINETIC ROOTS sẽ gửi thông tin mới nhất khi có drop mới.';
             input.value = '';
         });
     });

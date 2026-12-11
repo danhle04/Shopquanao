@@ -157,7 +157,7 @@
                     HỖ TRỢ ĐƠN HÀNG
                 </div>
                 <p style="margin: 0; color: var(--muted); font-weight: 500;">
-                    Nếu bạn có bất kỳ thắc mắc hay yêu cầu chỉnh sửa nào liên quan đến đơn hàng này, vui lòng liên hệ trực tiếp với bộ phận CSKH của **REBEL ST.** để được xử lý nhanh nhất.
+                    Nếu bạn có bất kỳ thắc mắc hay yêu cầu chỉnh sửa nào liên quan đến đơn hàng này, vui lòng liên hệ trực tiếp với bộ phận CSKH của **KINETIC ROOTS** để được xử lý nhanh nhất.
                 </p>
             </div>
         </div>

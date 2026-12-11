@@ -96,13 +96,13 @@ class AuthController extends Controller
 
         // Gửi email
         // Mail::raw("Mã xác minh tài khoản của bạn là: $otp. Mã chỉ có hiệu lực trong 2 phút.", function($msg) use ($request) {
-        //     $msg->to($request->email)->subject('Xác minh tài khoản - Quần Áo Shop');
+        //     $msg->to($request->email)->subject('Xác minh tài khoản - KINETIC ROOTS');
         // });
 
         $htmlTemplate = "
             <div style='font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;'>
                 <div style='text-align: center; margin-bottom: 30px;'>
-                    <h1 style='color: black; font-size: 32px; font-weight: bold; margin: 0;'>Quần Áo Shop</h1>
+                    <h1 style='color: black; font-size: 32px; font-weight: bold; margin: 0;'>KINETIC ROOTS</h1>
                 </div>
                 <div style='color: #1a1a1a; font-size: 16px; line-height: 1.5;'>
                     <p>Mã xác minh tài khoản của bạn là: <strong style='font-size: 18px;'>{$otp}</strong>. Mã chỉ có hiệu lực trong {$thoiGianThongBao}.</p>
@@ -111,7 +111,7 @@ class AuthController extends Controller
         ";
 
         Mail::html($htmlTemplate, function($msg) use ($request) {
-            $msg->to($request->email)->subject('Xác minh tài khoản - Quần Áo Shop');
+            $msg->to($request->email)->subject('Xác minh tài khoản - KINETIC ROOTS');
         });
 
         return redirect()->route('otp.form');

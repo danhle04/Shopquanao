@@ -7,11 +7,14 @@
     <script>
         try {
             const savedTheme = localStorage.getItem('kinetic-roots-theme');
-            document.documentElement.dataset.theme = savedTheme === 'dark' ? 'dark' : 'light';
+            document.documentElement.dataset.theme = savedTheme === 'light' ? 'light' : 'dark';
         } catch (error) {
             document.documentElement.dataset.theme = 'light';
         }
     </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
 
     <link rel="stylesheet" href="{{ asset('css/customer.css') }}"> 

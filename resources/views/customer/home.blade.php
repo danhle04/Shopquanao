@@ -1,39 +1,70 @@
 @extends('layouts.customer')
 
-@section('title', 'KINETIC ROOTS - Trang chủ')
+@section('title', 'KINETIC ROOTS - Streetwear')
 
 @section('content')
-<section class="hero">
-    <div class="hero-grid"></div>
-    <div class="hero-block"></div>
-    <div class="hero-content">
-        <div class="eyebrow">Drop 06 / Thời trang streetwear</div>
-        <h1>Đậm chất <span>cá tính</span> riêng.</h1>
-        <p>Bộ sưu tập quần áo trẻ trung, dễ phối và có sẵn theo nhiều mức giá. Khách hàng có thể tìm nhanh sản phẩm theo tên, danh mục hoặc khoảng giá.</p>
-        <div class="hero-actions">
-            <a class="btn btn-light" href="{{ route('products.index') }}">Mua ngay</a>
-            <a class="btn btn-outline" href="{{ route('products.index', ['max_price' => 300000]) }}">Sản phẩm dưới 300K</a>
+@php
+    $heroProduct = $featuredProducts->first();
+    $heroImage = $heroProduct?->images?->first()?->image_url;
+@endphp
+
+<section class="reference-hero">
+    @if($heroImage)
+        <div class="reference-hero-art" aria-hidden="true">
+            <img src="{{ $heroImage }}" alt="">
         </div>
-        <div class="hero-stats">
-            <div><strong>{{ $featuredProducts->count() }}+</strong><span>mẫu nổi bật</span></div>
-            <div><strong>{{ $categories->count() }}</strong><span>danh mục</span></div>
-            <div><strong>24H</strong><span>xử lý đơn</span></div>
+    @else
+        <div class="reference-hero-art" aria-hidden="true"></div>
+    @endif
+
+    <div class="reference-drop-badge">
+        <strong>NEW DROP</strong>
+        <span>{{ $featuredProducts->count() }} sản phẩm nổi bật</span>
+    </div>
+
+    <div class="reference-hero-content">
+        <div class="eyebrow">KINETIC ROOTS / STREETWEAR</div>
+        <h1>NO RULES.<br><span class="outline">ONLY</span><br><span class="accent">STYLE.</span></h1>
+        <div class="reference-hero-sub">Mặc chất riêng, đi chất mình</div>
+        <div class="reference-hero-actions">
+            <a class="btn btn-light" href="{{ route('products.index') }}">Khám phá bộ sưu tập</a>
+            <a class="btn btn-outline" href="{{ route('products.index', ['sort' => 'created_desc']) }}">Hàng mới về <span aria-hidden="true">→</span></a>
+        </div>
+        <div class="reference-hero-stats">
+            <div class="reference-hero-stat"><strong>{{ $featuredProducts->count() }}</strong><span>Mẫu nổi bật</span></div>
+            <div class="reference-hero-stat"><strong>{{ $categories->count() }}</strong><span>Danh mục</span></div>
+            <div class="reference-hero-stat"><strong>KR</strong><span>Streetwear Việt</span></div>
         </div>
     </div>
-    <div class="hero-card">
-        <span>Giới hạn</span>
-        <strong>Street Essentials</strong>
-        <p>Áo thun, sơ mi, jean, quần tây và áo khoác cho outfit hằng ngày.</p>
+</section>
+
+<div class="reference-marquee" aria-label="KINETIC ROOTS streetwear">
+    <div class="reference-marquee-track" aria-hidden="true">
+        @for($copy = 0; $copy < 2; $copy++)
+            <span>KINETIC ROOTS <b>✦</b></span>
+            <span>STREETWEAR <b>✦</b></span>
+            <span>NO RULES. ONLY STYLE. <b>✦</b></span>
+            <span>BUILT FOR YOUR EVERYDAY <b>✦</b></span>
+        @endfor
     </div>
+</div>
+
+<section class="reference-drop">
+    <div>
+        <span class="drop-label">✦ Bộ sưu tập</span>
+        <h2>FIND YOUR FIT</h2>
+        <p>Khám phá {{ $categories->count() }} danh mục và chọn phong cách của bạn.</p>
+    </div>
+    <a class="btn btn-accent" href="{{ route('products.index') }}">Mua sắm ngay <span aria-hidden="true">→</span></a>
 </section>
 
 <section class="section category-section">
     <div class="section-head">
         <div>
-            <span class="section-kicker">Mua theo danh mục</span>
-            <h2>Danh mục khách hàng</h2>
+            <span class="section-kicker">Chọn phong cách của bạn</span>
+            <h2>Danh mục nổi bật</h2>
         </div>
-        <a href="{{ route('products.index') }}">Xem tất cả <i class="ti ti-arrow-right"></i></a>
+        <a href="{{ route('products.index') }}">Tất cả sản phẩm <i class="ti ti-arrow-right"></i></a>
     </div>
 
     <div class="category-grid">
@@ -41,33 +72,15 @@
             <a href="{{ route('products.index', ['category' => $category->id]) }}" class="category-card">
                 <span>{{ str_pad($loop->iteration, 2, '0', STR_PAD_LEFT) }}</span>
                 <h3>{{ $category->name }}</h3>
-                <p>{{ $category->products_count }} sản phẩm đang bán</p>
+                <p>{{ $category->products_count }} sản phẩm</p>
             </a>
         @empty
-            <div class="empty-box">Chưa có danh mục. Hãy chạy migrate và seed dữ liệu.</div>
+            <div class="empty-box">Danh mục đang được cập nhật.</div>
         @endforelse
     </div>
 </section>
 
-<section class="drop-banner">
-    <div>
-        <span class="section-kicker">Chức năng báo cáo</span>
-        <h2>Tìm kiếm và lọc sản phẩm</h2>
-        <p>Khách hàng có thể tìm theo tên, chọn danh mục, nhập khoảng giá tối thiểu/tối đa và sắp xếp theo giá.</p>
-    </div>
-    <form action="{{ route('products.index') }}" method="GET" class="quick-filter">
-        <input type="search" name="q" placeholder="Nhập tên sản phẩm">
-        <select name="category">
-            <option value="">Mọi danh mục</option>
-            @foreach($categories as $category)
-                <option value="{{ $category->id }}">{{ $category->name }}</option>
-            @endforeach
-        </select>
-        <button type="submit">Tìm ngay</button>
-    </form>
-</section>
-
-<section class="section">
+<section class="section reference-products">
     <div class="section-head">
         <div>
             <span class="section-kicker">Lựa chọn mới</span>
@@ -80,7 +93,7 @@
         @forelse($featuredProducts as $product)
             @include('customer.products.partials.card', ['product' => $product])
         @empty
-            <div class="empty-box">Chưa có sản phẩm để hiển thị.</div>
+            <div class="empty-box">Sản phẩm đang được cập nhật.</div>
         @endforelse
     </div>
 </section>
@@ -92,26 +105,22 @@
             <h2>Thông tin mua sắm</h2>
         </div>
     </div>
-
     <div class="support-grid">
         <article class="support-card" id="size-guide">
             <i class="ti ti-ruler-measure"></i>
             <h3>Hướng dẫn chọn size</h3>
-            <p>Áo thun và áo khoác nên chọn đúng vai, form rộng hơn nửa size nếu thích streetwear oversize. Quần jean và quần tây nên ưu tiên vòng eo vừa, chiều dài có thể chỉnh lai.</p>
+            <p>Chọn phom vừa vặn hoặc tăng một size nếu bạn thích phong cách streetwear rộng thoải mái.</p>
         </article>
-
         <article class="support-card" id="return-policy">
             <i class="ti ti-refresh"></i>
             <h3>Chính sách đổi trả</h3>
-            <p>Hỗ trợ đổi trả trong 7 ngày với sản phẩm còn tem, chưa qua sử dụng và không lỗi do bảo quản. Khách hàng giữ lại hóa đơn hoặc mã đơn để đối chiếu.</p>
+            <p>Giữ lại hóa đơn hoặc mã đơn để cửa hàng hỗ trợ kiểm tra thông tin mua hàng.</p>
         </article>
-
         <article class="support-card" id="store-contact">
-            <i class="ti ti-phone-call"></i>
+            <i class="ti ti-message-circle"></i>
             <h3>Liên hệ cửa hàng</h3>
             <p>Kênh hỗ trợ trực tuyến của KINETIC ROOTS đang được cập nhật.</p>
         </article>
     </div>
 </section>
-
 @endsection

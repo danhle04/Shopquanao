@@ -35,15 +35,13 @@
                     <input type="hidden" name="product_size_id" value="{{ $defaultSize->id }}">
                     <input type="hidden" name="quantity" value="1">
 
-                    <button type="submit"
-                        class="bg-[#2f2418] text-[#fbf7ee] text-[11px] font-bold uppercase tracking-widest px-4 py-2.5 rounded hover:bg-[#b96535] transition shadow-sm cursor-pointer border-0 flex items-center justify-center gap-1">
+                    <button type="submit" class="add-to-cart-btn">
                         Thêm
                     </button>
                 </form>
             @else
                 <!-- Trạng thái phòng hờ nếu sản phẩm trong DB chưa được cấu hình Size -->
-                <button disabled
-                    class="bg-[#e2d9cc] text-[#7b6d5d] text-[10px] font-bold uppercase tracking-widest px-3 py-2.5 rounded border-0 cursor-not-allowed">
+                <button disabled class="out-of-stock-btn">
                     HẾT HÀNG
                 </button>
             @endif

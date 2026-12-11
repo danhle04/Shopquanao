@@ -16,15 +16,6 @@ use App\Http\Controllers\Admin\AdminOrderController;
 use App\Http\Controllers\CartController;
 use App\Http\Controllers\OrderController;
 
-// Route::get('/', function () {
-//     return view('welcome');
-// });
-
-
-
-Route::view('/', 'welcome')->name('home');
-
-
 // route đã đăng nhập
 Route::middleware('auth')->group(function () {
 

@@ -1,0 +1,174 @@
+<?php
+
+namespace App\Http\Controllers\Auth;
+
+use App\Http\Controllers\Controller;
+use App\Models\User;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Validation\Rule;
+
+class AuthController extends Controller
+{
+    // Đăng nhập
+    public function login(Request $request)
+    {
+        $request->validate([
+            'email' => 'required|email',
+            'password' => 'required',
+        ], [
+            'email.required' => 'Vui lòng nhập email.',
+            'email.email' => 'Định dạng email không hợp lệ.',
+            'password.required' => 'Vui lòng nhập mật khẩu.',
+        ]);
+
+        if (Auth::attempt(['email' => $request->email, 'password' => $request->password])) {
+            $user = Auth::user();
+            
+            if ($user->role === 'Admin') {
+                return redirect()->intended('/admin')->with('success', 'Đăng nhập trang quản trị thành công!');
+            }
+            
+            return redirect()->intended('/')->with('success', 'Đăng nhập thành công!');
+        }
+
+        return redirect()->back()
+            ->withInput($request->only('email'))
+            ->withErrors(['login_error' => 'Email hoặc mật khẩu không chính xác.']);
+    }
+
+    // Đăng xuất tài khoản
+    public function logout(Request $request)
+    {
+        Auth::logout();
+
+        $request->session()->invalidate();
+
+        $request->session()->regenerateToken();
+
+        return redirect()->route('login')->with('success', 'Bạn đã đăng xuất thành công.');
+    }
+
+    // Đăng ký
+    public function register(Request $request)
+    {
+        $request->validate([
+            'name' => 'required|string|max:255',
+            'email' => [
+                'required', 'string', 'email', 'max:255',
+                Rule::unique('users')->whereNotNull('email_verified_at')
+            ],
+            'phone_number' => 'required|regex:/(0)[0-9]{9}/',
+            'password' => 'required|string|min:8|confirmed', 
+        ], [
+            'email.unique' => 'Email này đã được sử dụng và xác thực.',
+        ]);
+
+        $userData = [
+            'name' => $request->name,
+            'email' => $request->email,
+            'phone_number' => $request->phone_number,
+            'password' => Hash::make($request->password),
+            'role' => 'KhachHang',
+        ];
+
+        // Tạo mã OTP 6 số
+        $otp = rand(100000, 999999);
+        
+        //thời gian hết hạn OTP là 2 phút
+        $phutHetHan = 2; 
+        $expiresAt = now()->addMinutes($phutHetHan); 
+        
+        // $expiresAt = now()->addSeconds(30);
+        // $thoiGianThongBao = "30 giây"; // Đổi lại text trong email
+
+        $thoiGianThongBao = "$phutHetHan phút";
+
+        // Lưu toàn bộ thông tin vào Session
+        session([
+            'temp_user_data' => $userData,
+            'verify_email' => $request->email,
+            'verify_otp' => $otp,
+            'otp_expires_at' => $expiresAt
+        ]);
+
+        // Gửi email
+        // Mail::raw("Mã xác minh tài khoản của bạn là: $otp. Mã chỉ có hiệu lực trong 2 phút.", function($msg) use ($request) {
+        //     $msg->to($request->email)->subject('Xác minh tài khoản - Quần Áo Shop');
+        // });
+
+        $htmlTemplate = "
+            <div style='font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;'>
+                <div style='text-align: center; margin-bottom: 30px;'>
+                    <h1 style='color: black; font-size: 32px; font-weight: bold; margin: 0;'>Quần Áo Shop</h1>
+                </div>
+                <div style='color: #1a1a1a; font-size: 16px; line-height: 1.5;'>
+                    <p>Mã xác minh tài khoản của bạn là: <strong style='font-size: 18px;'>{$otp}</strong>. Mã chỉ có hiệu lực trong {$thoiGianThongBao}.</p>
+                </div>
+            </div>
+        ";
+
+        Mail::html($htmlTemplate, function($msg) use ($request) {
+            $msg->to($request->email)->subject('Xác minh tài khoản - Quần Áo Shop');
+        });
+
+        return redirect()->route('otp.form');
+    }
+
+    public function showOtpForm()
+    {
+        if (!session('verify_email')) return redirect()->route('register.form');
+        return view('auth.otp');
+    }
+
+    // xử lý OTP người dùng nhập
+    public function verifyOtp(Request $request)
+    {
+        $inputOtp = implode('', $request->otp); 
+        $sessionOtp = session('verify_otp');
+        $expiresAt = session('otp_expires_at');
+        $userData = session('temp_user_data');
+
+        if (!$sessionOtp || !$userData) {
+            return redirect()->route('register.form')->with('error', 'Phiên đăng ký không hợp lệ hoặc đã kết thúc. Vui lòng thử lại.');
+        }
+
+        if (now()->greaterThan($expiresAt)) {
+            session()->forget(['verify_email', 'verify_otp', 'otp_expires_at', 'temp_user_data']);
+            return redirect()->route('register.form')->with('error', 'Mã OTP đã hết hạn sau 2 phút. Vui lòng đăng ký lại.');
+        }
+
+        if ($inputOtp == $sessionOtp) {
+            
+           
+            $user = User::where('email', $userData['email'])->first();
+
+            if ($user) {
+                // Nếu đã có tài khoản, BỎ trường email trước khi cập nhật 
+                unset($userData['email']);
+
+                $finalData = array_merge($userData, [
+                    'is_active' => 1,
+                    'email_verified_at' => now()
+                ]);
+
+                $user->update($finalData);
+            } else {
+                $finalData = array_merge($userData, [
+                    'is_active' => 1,
+                    'email_verified_at' => now()
+                ]);
+                
+                User::create($finalData);
+            }
+            
+            session()->forget(['verify_email', 'verify_otp', 'otp_expires_at', 'temp_user_data']);
+
+            return redirect()->route('login')->with('success', 'Đăng ký tài khoản thành công! Vui lòng đăng nhập.');
+        }
+
+        return redirect()->back()->with('error_otp', 'Mã OTP không chính xác. Vui lòng thử lại!');
+    }
+}

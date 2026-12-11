@@ -1,0 +1,58 @@
+<div class="announce">
+    <div class="announce-track">
+        <span>Drop 06 đã lên kệ</span>
+        <span>Miễn phí vận chuyển cho đơn từ 499K</span>
+        <span>Đổi trả trong 7 ngày</span>
+        <span>Streetwear mặc đẹp mỗi ngày</span>
+    </div>
+</div>
+
+<header class="customer-header">
+    <a href="{{ route('home') }}" class="brand">REBEL ST<span>.</span></a>
+
+    <nav class="main-nav">
+        <a href="{{ route('home') }}">Trang chủ</a>
+        <a href="{{ route('products.index') }}">Sản phẩm</a>
+        <a href="{{ route('products.index', ['sort' => 'price_desc']) }}">Best seller</a>
+        <a href="{{ route('products.index', ['max_price' => 250000]) }}">Sale</a>
+    </nav>
+
+    <form class="header-search" action="{{ route('products.index') }}" method="GET">
+        <i class="ti ti-search"></i>
+        <input type="search" name="q" value="{{ request('q') }}" placeholder="Tìm áo thun, jean, áo khoác...">
+    </form>
+
+    <div class="header-actions">
+        <a href="{{ route('products.index') }}" class="icon-btn" title="Cửa hàng">
+            <i class="ti ti-shirt"></i>
+        </a>
+        <!-- <a href="#" class="icon-btn" title="Tài khoản">
+            <i class="ti ti-user"></i>
+        </a>
+        <a href="#" class="icon-btn bag" title="Giỏ hàng">
+            <i class="ti ti-shopping-bag"></i>
+            <span>0</span> -->
+
+        <a href="{{ route('profile.index') }}" class="icon-btn" title="Tài khoản">
+            <i class="ti ti-user"></i>
+        </a>
+        <a href="{{ route('cart.index') }}" class="icon-btn bag" title="Giỏ hàng">
+            <i class="ti ti-shopping-bag"></i>
+            <span>
+                {{ Auth::check() ? \App\Models\CartItem::where('user_id', Auth::id())->sum('quantity') : 0 }}
+            </span>
+
+        </a>
+    </div>
+</header>
+
+<div class="category-strip">
+    <a href="{{ route('products.index') }}" class="hot">Tất cả sản phẩm</a>
+    @isset($categories)
+        @foreach($categories->take(7) as $category)
+            <a href="{{ route('products.index', ['category' => $category->id]) }}">{{ $category->name }}</a>
+        @endforeach
+    @endisset
+
+</div>
+

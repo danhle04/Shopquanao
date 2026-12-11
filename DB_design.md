@@ -1,233 +1,158 @@
-CÁC MỐI QUAN HỆ TRONG BẢNG:
+# Thiết kế cơ sở dữ liệu
 
-1 users - product_sizes (n - n): 1 user sẽ có 1 hoặc nhiều sản phẩm trong giỏ và 1 sản phẩm nằm trong nhiều giỏ hàng của các users, bảng trung gian cart_items.
-2 users - orders (1 - n): 1 users sẽ không có hoặc có nhiều đơn hàng, 1 đơn hàng chỉ thuộc về 1 users.
-3 orders - online_payments (1 - n): 1 orders có 0, 1 hoặc nhiều online_payments với nhiều trạng thái khác nhau, 1 online_payments chỉ thuộc về 1 orders.
-4 orders - product_sizes: 1 orders sẽ có 1 hoặc nhiều product_sizes và 1 product_sizes có thể nằm trong nhiều orders, thông qua bảng trung gian là order_items.
-5 categories - products (1 - n): 1 categories sẽ có 1 hoặc nhiều products và 1 products chỉ thuộc về 1 danh mục.
-6 products - product_sizes (1 - n): 1 products sẽ có 1 hoặc nhiều product_sizes và 1 product_sizes chỉ thuộc về 1 products.
-7 products - product_images (1 - n): 1 products sẽ có 1 hoặc nhiều ảnh và 1 product_images sẽ chỉ thuộc về 1 products.
+Tài liệu này mô tả các bảng nghiệp vụ được tạo bởi `database/migrations`. Khi chạy local theo README, ứng dụng dùng SQLite; các kiểu dữ liệu dưới đây viết theo kiểu Laravel Schema Builder và được chuyển thành kiểu tương ứng của driver đang dùng.
 
-VERSION TIẾNG VIỆT:
+## Sơ đồ quan hệ
 
-danh sách các bảng của project quan-ao-shop:
-1 người dùng
-2 chi tiết giỏ hàng
-3 danh mục
-4 sản phẩm
-5 kích thước sản phẩm
-6 đơn hàng
-7 chi tiết đơn hàng
-8 ảnh sản phẩm.
-9 thanh toán online.
+```mermaid
+erDiagram
+    USERS ||--o{ CART_ITEMS : owns
+    PRODUCT_SIZES ||--o{ CART_ITEMS : selected_in
+    CATEGORIES ||--o{ PRODUCTS : contains
+    PRODUCTS ||--o{ PRODUCT_SIZES : offers
+    PRODUCTS ||--o{ PRODUCT_IMAGES : has
+    USERS ||--o{ ORDERS : places
+    ORDERS ||--o{ ORDER_ITEMS : contains
+    PRODUCT_SIZES ||--o{ ORDER_ITEMS : ordered_as
+    ORDERS ||--o{ ONLINE_PAYMENTS : records
+```
 
-thông tin thuộc tính cửa từng bảng và mô tả thuộc tính
+`cart_items` nối người dùng với kích thước sản phẩm trong giỏ. `order_items` nối đơn hàng với kích thước sản phẩm đã đặt.
 
-người dùng:
+## Các bảng nghiệp vụ
 
-- id (not nul, tự tăng)
-- email (not null, không trùng)
-- mật khẩu (not null)
-- role (not null ) (chỉ nhận 2 giá trị Admin và KhachHang)
-- tên (not null )
-- giới tính (null) (nhận các giá trị nam, nữ, khác)
-- tuổi (null)
-- ngày sinh (null)
-- số điện thoại (null)
-- địa chỉ (null)
-- thời gian xác thực email (null)
-- ngày bắt đầu tạo (not null )
-- ngày cập nhật (not null )
-- trạng thái hoạt động (not null, mặc định là 1) (nhận 2 giá trị 1 còn hoạt động, 0 tài khoản đã bị khóa)
+### `users` — tài khoản
 
-chi tiết giỏ hàng:
+| Cột | Kiểu | Ràng buộc / ý nghĩa |
+| --- | --- | --- |
+| `id` | BIGINT, tự tăng | Khóa chính |
+| `email` | VARCHAR(255) | Bắt buộc, duy nhất |
+| `password` | VARCHAR(255) | Bắt buộc; ứng dụng lưu mật khẩu đã băm |
+| `role` | ENUM | `Admin` hoặc `KhachHang` |
+| `name` | VARCHAR(255) | Tên người dùng |
+| `gender` | VARCHAR(10), nullable | Giới tính |
+| `age` | TINYINT UNSIGNED, nullable | Tuổi |
+| `birth_date` | DATE, nullable | Ngày sinh |
+| `phone_number` | VARCHAR(20), nullable | Số điện thoại |
+| `address` | VARCHAR(500), nullable | Địa chỉ |
+| `is_active` | BOOLEAN | Mặc định `1` |
+| `email_verified_at` | TIMESTAMP, nullable | Thời điểm xác minh email |
+| `remember_token` | VARCHAR(100), nullable | Token ghi nhớ đăng nhập của Laravel |
+| `created_at`, `updated_at` | TIMESTAMP | Laravel timestamps |
 
-- id (BIGINT UNSIGNED)
-- user_id (mã người dùng, not null)
-- id kích thước sản phẩm (not null)
-- số lượng sản phẩm (not null)
-- ngày tạo (not null)
-- ngày bắt đầu cập nhật.
+### `categories` — danh mục sản phẩm
 
-danh mục:
+| Cột | Kiểu | Ràng buộc / ý nghĩa |
+| --- | --- | --- |
+| `id` | BIGINT, tự tăng | Khóa chính |
+| `name` | VARCHAR(255) | Tên danh mục |
+| `is_active` | BOOLEAN | Mặc định `1`; bật/tắt hiển thị |
+| `created_at`, `updated_at` | TIMESTAMP | Laravel timestamps |
 
-- id (not nul, tự tăng)
-- tên danh mục (not null)
-- trạng thái hoạt động (not null, mặc định 1) (nhận 2 giá trị 0 không còn hoạt động và 1 còn hoạt động)
-- ngày tạo (not null)
-- ngày cập nhật (not null)
+### `products` — sản phẩm
 
-sản phẩm:
+| Cột | Kiểu | Ràng buộc / ý nghĩa |
+| --- | --- | --- |
+| `id` | BIGINT, tự tăng | Khóa chính |
+| `category_id` | BIGINT | FK → `categories.id`, xóa danh mục thì xóa sản phẩm liên quan |
+| `name` | VARCHAR(255) | Tên sản phẩm |
+| `base_price` | DECIMAL(10,2) | Giá cơ bản, chưa cộng phụ phí kích thước |
+| `description` | TEXT, nullable | Mô tả |
+| `is_active` | BOOLEAN | Mặc định `1` |
+| `created_at`, `updated_at` | TIMESTAMP | Laravel timestamps |
 
-- id (not nul, tự tăng)
-- id danh mục (not null)
-- tên sản phẩm (not null)
-- giá mặc định (not null, giá phải >= 0) (giá khi chưa tính thêm giá tiền của kích thước sản phẩm)
-- mô tả (null)
-- trạng thái hoạt động (not null, mặc định 1) (nhận 2 giá trị 0 không hoạt động và 1 còn hoạt động)
-- ngày tạo (not null)
-- ngày cập nhật (not null)
+### `product_sizes` — kích thước và tồn kho
 
-kích thước sản phảm:
+| Cột | Kiểu | Ràng buộc / ý nghĩa |
+| --- | --- | --- |
+| `id` | BIGINT, tự tăng | Khóa chính |
+| `product_id` | BIGINT | FK → `products.id`, xóa sản phẩm thì xóa kích thước |
+| `name` | VARCHAR(255) | Tên kích thước, ví dụ S/M/L |
+| `extra_price` | DECIMAL(10,2) | Phụ phí của kích thước |
+| `stock_quantity` | INT UNSIGNED | Số lượng tồn kho |
+| `is_active` | BOOLEAN | Mặc định `1` |
+| `created_at`, `updated_at` | TIMESTAMP | Laravel timestamps |
 
-- id (not null, tự tăng)
-- id sản phẩm (not null)
-- tên kích thước (not null)
-- giá thêm (not null, giá phải >= 0) (GIÁ THÊM KHI KÍCH THƯỚC CÙNG SẢN PHẨM NHƯNG GIÁ KHÁC NHAU)
-- số lượng tồn kho (not null, giá phải >= 0)
-- trạng thái hoạt động (not nul, mặc định 1) (nhận 2 giá trị 0 không hoạt động và 1 còn hoạt động)
-- ngày tạo (not null)
-- ngày cập nhật (not null)
+Giá bán ở thời điểm đặt hàng được tính bằng `products.base_price + product_sizes.extra_price`.
 
-ảnh sản phẩm:
+### `product_images` — ảnh sản phẩm
 
-- id (not null, tự tăng)
-- id sản phẩm (not null)
-- link ảnh sản phẩm (null)
+| Cột | Kiểu | Ràng buộc / ý nghĩa |
+| --- | --- | --- |
+| `id` | BIGINT, tự tăng | Khóa chính |
+| `product_id` | BIGINT | FK → `products.id`, xóa sản phẩm thì xóa ảnh |
+| `image_url` | VARCHAR(2048), nullable | URL ảnh |
 
-đơn hàng
+> Bảng này không có `created_at`/`updated_at` trong migration hiện tại.
 
-- id (not null, tự tăng)
-- user_id (not null)
-- tên người nhận hàng (not null)
-- địa chỉ người nhận hàng (not null)
-- số điện thoại nhận hàng (not null)
-- tổng tiền tạm tính (not null, phải >= 0) (mô tả: giá tiền chưa tính phí vận chuyển và giảm giá).
-- phí vận chuyển (not null, phải >= 0)
-- giảm giá (not null, phải >= 0)
-- tổng tiền đơn hàng (not null, giá phải >= 0) (mô tả: giá đã tính luôn cả phí vận chuyển và giảm giá)
-- trạng thái giao hàng (not null) (chỉ nhận các giá trị ChoXuLy, DangXuLy, DangGiao, DaGiao, DaHuy)
-- phương thức thanh toán (not null) (nhận vào 2 giá trị COD và Online)
-- trạng thái thanh toán (DaThanhToan, ChuaThanhToan)
-- ngày tạo (not null)
-- ngày cập nhật (not null)
+### `cart_items` — dòng hàng trong giỏ
 
-chi tiết đơn hàng:
+| Cột | Kiểu | Ràng buộc / ý nghĩa |
+| --- | --- | --- |
+| `id` | BIGINT, tự tăng | Khóa chính |
+| `user_id` | BIGINT | FK → `users.id`, xóa user thì xóa dòng giỏ hàng |
+| `product_size_id` | BIGINT | FK → `product_sizes.id`, xóa kích thước thì xóa dòng giỏ hàng |
+| `quantity` | INT UNSIGNED | Số lượng |
+| `created_at`, `updated_at` | TIMESTAMP | Laravel timestamps |
 
-- id
-- id đơn hàng (not null )
-- id kích thước sản phẩm (not null)
-- số lượng (not null)
-- giá tiền (not null)
+### `orders` — đơn hàng
 
-thanh toán online:
+| Cột | Kiểu | Ràng buộc / ý nghĩa |
+| --- | --- | --- |
+| `id` | BIGINT, tự tăng | Khóa chính |
+| `user_id` | BIGINT | FK → `users.id`, xóa user thì xóa đơn hàng |
+| `shipping_name` | VARCHAR(255) | Tên người nhận |
+| `shipping_address` | VARCHAR(500) | Địa chỉ nhận hàng |
+| `shipping_phone` | VARCHAR(20) | Số điện thoại nhận hàng |
+| `subtotal` | DECIMAL(12,2) | Tiền hàng trước phí vận chuyển/giảm giá |
+| `shipping_fee` | DECIMAL(10,2) | Phí vận chuyển |
+| `discount_amount` | DECIMAL(10,2) | Tiền giảm giá |
+| `total_amount` | DECIMAL(12,2) | Tổng thanh toán |
+| `delivery_status` | ENUM | `ChoXuLy`, `DangXuLy`, `DangGiao`, `DaGiao`, `DaHuy` |
+| `payment_method` | ENUM | `COD` hoặc `Online` |
+| `payment_status` | ENUM | `DaThanhToan` hoặc `ChuaThanhToan` |
+| `created_at`, `updated_at` | TIMESTAMP | Laravel timestamps |
 
-- id (not null, tự tăng)
-- id đơn hàng (not null)
-- mã giao dịch (not null)
-- trạng thái thanh toán (not null, mặc định DangThanhToan) (chỉ nhận các giá trị DangThanhToan, ThanhToanThatBai, ThanhToanThanhCong)
-- số tiền thanh toán (not null, >= 0)
-- ngày tạo (not null)
-- ngày cập nhật (not null)
+### `order_items` — chi tiết đơn hàng
 
-VERSION TIẾNG ANH (dùng cho database trong mysql)
+| Cột | Kiểu | Ràng buộc / ý nghĩa |
+| --- | --- | --- |
+| `id` | BIGINT, tự tăng | Khóa chính |
+| `order_id` | BIGINT | FK → `orders.id`, xóa đơn thì xóa chi tiết |
+| `product_size_id` | BIGINT | FK → `product_sizes.id` |
+| `quantity` | INT UNSIGNED | Số lượng đã đặt |
+| `price` | DECIMAL(10,2) | Đơn giá được lưu tại lúc đặt hàng |
 
-danh sách các bảng của project quan-ao-shop:
-1 users
-2 cart_items
-3 categories
-4 products
-5 product_sizes
-6 orders
-7 order_items
-8 product_images
-9 online_payments
+> Bảng này không có timestamps trong migration hiện tại.
 
-thông tin thuộc tính cửa từng bảng và mô tả thuộc tính
+### `online_payments` — thông tin thanh toán trực tuyến
 
-users:
+| Cột | Kiểu | Ràng buộc / ý nghĩa |
+| --- | --- | --- |
+| `id` | BIGINT, tự tăng | Khóa chính |
+| `order_id` | BIGINT | FK → `orders.id`, xóa đơn thì xóa bản ghi thanh toán |
+| `transaction_id` | VARCHAR(255) | Mã giao dịch |
+| `payment_status` | ENUM | `DangThanhToan`, `ThanhToanThatBai`, `ThanhToanThanhCong`; mặc định `DangThanhToan` |
+| `amount` | DECIMAL(12,2) | Số tiền giao dịch |
+| `created_at`, `updated_at` | TIMESTAMP | Laravel timestamps |
 
-- id (not nul, tự tăng) (BIGINT UNSIGNED)
-- email (not null, không trùng) (VARCHAR(255))
-- password (not null, sẽ được băm) (VARCHAR(255))
-- role (not null ) (chỉ nhận 2 giá trị Admin và KhachHang)
-- name (not null ) (VARCHAR(255))
-- gender (null) (nhận các giá trị nam, nữ, khác) (VARCHAR(10))
-- age (null) (TINYINT UNSIGNED)
-- birth_date (null) (DATE)
-- phone_number (null) (VARCHAR(20))
-- address (null) (VARCHAR(500))
-- created_at (not null ) (TIMESTAMP)
-- updated_at (not null ) (TIMESTAMP)
-- email_verified_at (null ) (TIMESTAMP)
-- is_active (not null, mặc định là 1) (nhận 2 giá trị 1 còn hoạt động, 0 tài khoản đã bị khóa) (TINYINT(1))
+## Quan hệ Eloquent
 
-cart_items:
+- `Category hasMany Product`; `Product belongsTo Category`.
+- `Product hasMany ProductSize` và `ProductImage`.
+- `User hasMany CartItem` và `Order`.
+- `CartItem belongsTo User` và `ProductSize`.
+- `Order hasMany OrderItem` và `OnlinePayment`; `OrderItem belongsTo Order` và `ProductSize`.
+- `ProductSize belongsTo Product`, đồng thời có nhiều `CartItem` và `OrderItem`.
 
-- id (BIGINT UNSIGNED)
-- user_id (mã người dùng, not null) (BIGINT UNSIGNED)
-- product_size_id (not null) (BIGINT UNSIGNED)
-- quantity (not null) (INT UNSIGNED)
-- created_at (not null) (TIMESTAMP)
-- updated_at (not null) (TIMESTAMP)
+Các khóa ngoại trong migration dùng `ON DELETE CASCADE`. `users.email` là cột duy nhất; migration hiện tại không đặt unique constraint ghép cho cặp `user_id`/`product_size_id` trong giỏ.
 
-categories:
+## Luồng dữ liệu đặt hàng
 
-- id (not nul, tự tăng) (BIGINT UNSIGNED)
-- name (not null) (VARCHAR(255))
-- is_active (not null, mặc định 1) (nhận 2 giá trị 0 không còn hoạt động và 1 còn hoạt động) (TINYINT(1))
-- created_at (not null) (TIMESTAMP)
-- updated_at (not null) (TIMESTAMP)
+Controller tính đơn giá từ giá cơ bản và phụ phí kích thước, lưu đơn hàng cùng chi tiết, rồi trừ tồn kho trong một database transaction. Nếu thanh toán VNPAY bị hủy/thất bại, luồng callback hoàn lại tồn kho và cập nhật trạng thái đơn. Phương thức `VNPAYQR`/`VNBANK` từ form được lưu trong `orders.payment_method` dưới giá trị `Online`.
 
-products:
+Migration và seeder tạo/sử dụng bảng `online_payments`; callback thanh toán hiện cập nhật trạng thái trên `orders` nhưng chưa tạo bản ghi giao dịch mới trong bảng này.
 
-- id (not nul, tự tăng) (BIGINT UNSIGNED)
-- category_id (not null) (BIGINT UNSIGNED)
-- name (not null) (VARCHAR(255))
-- base_price (not null, giá phải >= 0) (giá khi chưa tính thêm giá tiền của kích thước sản phẩm) (DECIMAL(10,2))
-- description (null) (TEXT)
-- is_active (not null, mặc định 1) (nhận 2 giá trị 0 không hoạt động và 1 còn hoạt động) (TINYINT(1))
-- created_at (not null) (TIMESTAMP)
-- updated_at (not null) (TIMESTAMP)
+## Bảng Laravel hỗ trợ
 
-product_sizes:
-
-- id (not null, tự tăng) (BIGINT UNSIGNED)
-- product_id (not null) (BIGINT UNSIGNED)
-- name (VARCHAR(255))
-- extra_price (not null, giá phải >= 0) (DECIMAL(10,2))
-- stock_quantity (not null, giá phải >= 0) (INT UNSIGNED)
-- is_active (not nul, mặc định 1) (nhận 2 giá trị 0 không hoạt động và 1 còn hoạt động) (TINYINT(1))
-- created_at (not null) (TIMESTAMP)
-- updated_at (not null) (TIMESTAMP)
-
-product_images:
-
-- id (not null, tự tăng) (BIGINT UNSIGNED)
-- product_id (not null) (BIGINT UNSIGNED)
-- image_url (null) (VARCHAR(2048))
-
-orders:
-
-- id (not null, tự tăng) (BIGINT UNSIGNED)
-- user_id (not null) (BIGINT UNSIGNED)
-- shipping_name (not null) (VARCHAR(255))
-- shipping_address (not null) (VARCHAR(500))
-- shipping_phone (not null) (VARCHAR(20))
-- subtotal (not null, phải >= 0) (mô tả: giá tiền chưa tính phí vận chuyển và giảm giá). (DECIMAL(12,2))
-- shipping_fee (not null, phải >= 0) (DECIMAL(10,2))
-- discount_amount (not null, phải >= 0) (DECIMAL(10,2))
-- total_amount (not null, giá phải >= 0) (mô tả: giá đã tính luôn cả phí vận chuyển và giảm giá) (DECIMAL(12,2))
-- delivery_status (not null) (chỉ nhận các giá trị ChoXuLy, DangXuLy, DangGiao, DaGiao, DaHuy) (ENUM('ChoXuLy', 'DangXuLy', 'DangGiao', 'DaGiao', 'DaHuy'))
-- payment_method (not null) (nhận vào 2 giá trị COD và Online) (ENUM('COD', 'Online'))
-- payment_status (DaThanhToan, ChuaThanhToan) (ENUM('DaThanhToan', 'ChuaThanhToan'))
-- created_at (not null) (TIMESTAMP)
-- updated_at (not null) (TIMESTAMP)
-
-order_items:
-
-- id (BIGINT UNSIGNED)
-- order_id (not null ) (BIGINT UNSIGNED)
-- product_size_id (not null) (BIGINT UNSIGNED)
-- quantity (not null) (INT UNSIGNED)
-- price (not null) (DECIMAL(10,2))
-
-online_payments:
-
-- id (not null, tự tăng) (BIGINT UNSIGNED)
-- order_id (not null) (BIGINT UNSIGNED)
-- transaction_id (not null) (VARCHAR(255))
-- payment_status (not null, mặc định DangThanhToan) (chỉ nhận các giá trị DangThanhToan, ThanhToanThatBai, ThanhToanThanhCong) ENUM('DangThanhToan', 'ThanhToanThatBai', 'ThanhToanThanhCong')
-- amount (not null, >= 0) (DECIMAL(12,2))
-- created_at (not null) (TIMESTAMP)
-- updated_at (not null) (TIMESTAMP)
+Ngoài bảng nghiệp vụ, các migration mặc định của Laravel tạo bảng phục vụ session, password reset, cache và queue jobs (ví dụ `sessions`, `password_reset_tokens`, `cache`, `jobs`). Các bảng này không nằm trong sơ đồ nghiệp vụ phía trên.

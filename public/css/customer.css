@@ -16,9 +16,10 @@
     --accent: #b96535;
     --accent-2: #d47b46;
     --gold: #9b7a36;
-    --font-display: "Bebas Neue", sans-serif;
-    --font-ui: "Space Grotesk", sans-serif;
-    --font-body: "DM Sans", sans-serif;
+    --font-system: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --font-display: var(--font-system);
+    --font-ui: var(--font-system);
+    --font-body: var(--font-system);
     --radius: 8px;
 }
 

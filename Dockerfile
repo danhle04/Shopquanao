@@ -1,15 +1,16 @@
-# Sử dụng PHP 8.2 kèm theo Apache
+# PHP + Apache runtime for Render
 FROM php:8.2-apache
 
 # Cài đặt các thư viện hệ thống cần thiết và Node.js (để build Tailwind)
 RUN apt-get update && apt-get install -y \
     libzip-dev \
+    libpq-dev \
     zip \
     unzip \
     curl \
     && curl -fsSL https://deb.nodesource.com/setup_20.x | bash - \
     && apt-get install -y nodejs \
-    && docker-php-ext-install pdo_mysql zip bcmath
+    && docker-php-ext-install pdo_mysql pdo_pgsql zip bcmath
 
 # Bật mod_rewrite của Apache (để chạy được các route của Laravel)
 RUN a2enmod rewrite
@@ -34,8 +35,10 @@ RUN npm run build
 # Cấp quyền cho Laravel ghi file cache và ảnh
 RUN chown -R www-data:www-data /var/www/html/storage /var/www/html/bootstrap/cache
 
-# Mở cổng 80 cho web
-EXPOSE 80
+# Render expects the HTTP server on port 10000 by default.
+RUN sed -i 's/Listen 80/Listen 10000/' /etc/apache2/ports.conf \
+    && sed -i 's/<VirtualHost \*:80>/<VirtualHost *:10000>/' /etc/apache2/sites-available/000-default.conf
+EXPOSE 10000
 
 # Xóa cache cấu hình,chạy cập nhật Database và bật máy chủ Apache
-CMD php artisan config:cache && php artisan migrate --force && apache2-foreground
+CMD php artisan config:cache && php artisan migrate --force && php artisan db:seed --class=StorefrontSeeder --force && apache2-foreground

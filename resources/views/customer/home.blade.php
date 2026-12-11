@@ -109,7 +109,7 @@
         <article class="support-card" id="store-contact">
             <i class="ti ti-phone-call"></i>
             <h3>Liên hệ cửa hàng</h3>
-            <p>Hotline: 0901 000 001. Email hỗ trợ: cần cập nhật trước khi triển khai. Thời gian hỗ trợ từ 8:00 đến 21:00 mỗi ngày.</p>
+            <p>Kênh hỗ trợ trực tuyến của KINETIC ROOTS đang được cập nhật.</p>
         </article>
     </div>
 </section>

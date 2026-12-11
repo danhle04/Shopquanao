@@ -1,0 +1,27 @@
+databases:
+  - name: kinetic-roots-db
+    databaseName: kinetic_roots
+    user: kinetic_roots
+    plan: free
+
+services:
+  - type: web
+    name: kinetic-roots
+    runtime: docker
+    plan: free
+    healthCheckPath: /
+    envVars:
+      - key: APP_NAME
+        value: KINETIC ROOTS
+      - key: APP_ENV
+        value: production
+      - key: APP_DEBUG
+        value: "false"
+      - key: APP_KEY
+        sync: false
+      - key: DB_CONNECTION
+        value: pgsql
+      - key: DB_URL
+        fromDatabase:
+          name: kinetic-roots-db
+          property: connectionString

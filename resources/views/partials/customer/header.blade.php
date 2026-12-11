@@ -8,7 +8,15 @@
 </div>
 
 <header class="customer-header">
-    <a href="{{ route('home') }}" class="brand">KINETIC ROOTS</a>
+    <a href="{{ route('home') }}" class="brand-logo-link" aria-label="KINETIC ROOTS - Trang chủ">
+        <img
+            class="brand-logo"
+            src="{{ asset('images/kinetic-roots-logo-dark.png') }}"
+            data-logo-light="{{ asset('images/kinetic-roots-logo-dark.png') }}"
+            data-logo-dark="{{ asset('images/kinetic-roots-logo-light.png') }}"
+            alt="KINETIC ROOTS"
+        >
+    </a>
 
     <nav class="main-nav">
         <a href="{{ route('home') }}">Trang chủ</a>
@@ -43,6 +51,10 @@
             </span>
 
         </a>
+
+        <button type="button" class="icon-btn theme-toggle" data-theme-toggle aria-label="Bật chế độ tối" title="Bật chế độ tối" aria-pressed="false">
+            <i class="ti ti-moon" aria-hidden="true"></i>
+        </button>
     </div>
 </header>
 

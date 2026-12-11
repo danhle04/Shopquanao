@@ -1,6 +1,12 @@
 <footer class="customer-footer">
     <div class="footer-brand">
-        <div class="brand">KINETIC ROOTS</div>
+        <img
+            class="brand-logo footer-brand-logo"
+            src="{{ asset('images/kinetic-roots-logo-dark.png') }}"
+            data-logo-light="{{ asset('images/kinetic-roots-logo-dark.png') }}"
+            data-logo-dark="{{ asset('images/kinetic-roots-logo-light.png') }}"
+            alt="KINETIC ROOTS"
+        >
         <p>Local streetwear brand dành cho những bạn trẻ thích phong cách tối giản, cá tính và dễ mặc mỗi ngày.</p>
     </div>
 

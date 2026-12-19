@@ -43,11 +43,13 @@ Nếu chọn MySQL thay SQLite, tạo database trước rồi sửa `DB_CONNECTI
 ### Tích hợp ngoài (tùy chọn)
 
 - **Email OTP:** cấu hình SMTP trong `.env` (`MAIL_*`). Nếu chưa cấu hình, đăng ký cần gửi OTP có thể không hoạt động.
-- **Google:** điền `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` và callback URL phù hợp trong `.env`.
+- **Google:** tạo OAuth client dạng Web application, rồi điền `GOOGLE_CLIENT_ID` và `GOOGLE_CLIENT_SECRET`. Trong Google Cloud, thêm callback `https://<địa-chỉ-web>/auth/google/callback` vào Authorized redirect URIs. Trên Render, đặt hai biến môi trường này trong dịch vụ `kinetic-roots`; ứng dụng tự dùng `RENDER_EXTERNAL_URL` để tạo callback nếu `GOOGLE_REDIRECT_URI` chưa được đặt.
 - **Cloudinary:** điền `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` để tải ảnh sản phẩm lên dịch vụ.
 - **VNPAY:** điền `VNPAY_TMN_CODE` và `VNPAY_HASH_SECRET` của môi trường sandbox. COD không cần cấu hình này.
 
 Seeder tạo tài khoản demo `admin1@gmail.com` và `admin2@gmail.com` với mật khẩu `123456`. Đây chỉ là tài khoản dùng thử local; hãy đổi mật khẩu và không dùng thông tin này ở môi trường thật.
+
+`StorefrontSeeder` tạo 20 sản phẩm mẫu cho storefront và có thể chạy lại mà không nhân bản sản phẩm. Seeder này không tạo tài khoản demo.
 
 ## Cấu trúc chính
 

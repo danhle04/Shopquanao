@@ -337,6 +337,52 @@ class OrderController extends Controller
         return view('checkout.process', compact('cartItems'));
     }
 
+    /** Handle VNPAY's server-to-server payment notification. */
+    public function vnpayIpn(Request $request)
+    {
+        $data = $request->query();
+        $receivedHash = (string) ($data['vnp_SecureHash'] ?? '');
+        unset($data['vnp_SecureHash'], $data['vnp_SecureHashType']);
+
+        ksort($data);
+        $hashParts = [];
+        foreach ($data as $key => $value) {
+            if (is_scalar($value)) {
+                $hashParts[] = urlencode((string) $key) . '=' . urlencode((string) $value);
+            }
+        }
+        $expectedHash = hash_hmac('sha512', implode('&', $hashParts), (string) env('VNPAY_HASH_SECRET'));
+
+        if (!$receivedHash || !hash_equals($expectedHash, $receivedHash)) {
+            return response()->json(['RspCode' => '97', 'Message' => 'Invalid signature']);
+        }
+
+        if (($data['vnp_TmnCode'] ?? '') !== (string) env('VNPAY_TMN_CODE')) {
+            return response()->json(['RspCode' => '97', 'Message' => 'Invalid merchant']);
+        }
+
+        $order = Order::find($data['vnp_TxnRef'] ?? null);
+        if (!$order) {
+            return response()->json(['RspCode' => '01', 'Message' => 'Order not found']);
+        }
+
+        if ((int) ($data['vnp_Amount'] ?? 0) !== (int) $order->total_amount * 100) {
+            return response()->json(['RspCode' => '04', 'Message' => 'Invalid amount']);
+        }
+
+        if ($order->payment_status === 'DaThanhToan') {
+            return response()->json(['RspCode' => '02', 'Message' => 'Order already confirmed']);
+        }
+
+        // A valid notification for an unsuccessful transaction must not mark the order paid.
+        if (($data['vnp_ResponseCode'] ?? '') === '00'
+            && ($data['vnp_TransactionStatus'] ?? '') === '00') {
+            $order->update(['payment_status' => 'DaThanhToan']);
+        }
+
+        return response()->json(['RspCode' => '00', 'Message' => 'Confirm Success']);
+    }
+
     public function checkoutSuccess(Request $request)
     {
         $user = Auth::user();

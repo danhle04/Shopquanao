@@ -16,6 +16,9 @@ use App\Http\Controllers\Admin\AdminOrderController;
 use App\Http\Controllers\CartController;
 use App\Http\Controllers\OrderController;
 
+// Server-to-server payment confirmation from VNPAY (must be public).
+Route::get('/vnpay/ipn', [OrderController::class, 'vnpayIpn'])->name('vnpay.ipn');
+
 // route đã đăng nhập
 Route::middleware('auth')->group(function () {
 

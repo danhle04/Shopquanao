@@ -788,6 +788,32 @@ select {
     font-size: 56px;
 }
 
+.product-image-fallback {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    color: var(--soft);
+    background: var(--panel-2);
+}
+
+.product-image-fallback[hidden] {
+    display: none;
+}
+
+.product-image-fallback i {
+    font-size: 56px;
+}
+
+.product-image-fallback small {
+    font-size: 11px;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+}
+
 .product-image .badge {
     position: absolute;
     top: 12px;

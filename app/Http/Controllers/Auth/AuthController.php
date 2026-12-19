@@ -7,6 +7,7 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\Rule;
 
@@ -75,7 +76,7 @@ class AuthController extends Controller
         ];
 
         // Tạo mã OTP 6 số
-        $otp = rand(100000, 999999);
+        $otp = random_int(100000, 999999);
         
         //thời gian hết hạn OTP là 2 phút
         $phutHetHan = 2; 
@@ -110,9 +111,35 @@ class AuthController extends Controller
             </div>
         ";
 
-        Mail::html($htmlTemplate, function($msg) use ($request) {
-            $msg->to($request->email)->subject('Xác minh tài khoản - KINETIC ROOTS');
-        });
+        try {
+            $resendKey = config('services.resend.key');
+            if ($resendKey) {
+                $response = Http::withToken($resendKey)
+                    ->acceptJson()
+                    ->timeout(15)
+                    ->post('https://api.resend.com/emails', [
+                        'from' => config('mail.from.name') . ' <' . config('mail.from.address') . '>',
+                        'to' => [$request->email],
+                        'subject' => 'Xác minh tài khoản - KINETIC ROOTS',
+                        'html' => $htmlTemplate,
+                    ]);
+
+                if (!$response->successful()) {
+                    throw new \RuntimeException('Resend rejected the email request.');
+                }
+            } else {
+                Mail::html($htmlTemplate, function ($msg) use ($request) {
+                    $msg->to($request->email)->subject('Xác minh tài khoản - KINETIC ROOTS');
+                });
+            }
+        } catch (\Throwable $exception) {
+            session()->forget(['verify_email', 'verify_otp', 'otp_expires_at', 'temp_user_data']);
+            report($exception);
+
+            return redirect()->back()
+                ->withInput($request->except(['password', 'password_confirmation']))
+                ->with('error', 'Không gửi được mã xác minh. Vui lòng kiểm tra cấu hình email rồi thử lại.');
+        }
 
         return redirect()->route('otp.form');
     }

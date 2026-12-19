@@ -16,7 +16,7 @@
 - PHP 8.2 trở lên, Laravel 12, Composer.
 - SQLite để chạy nhanh ở môi trường local; Laravel cũng hỗ trợ MySQL nếu cấu hình `.env`.
 - Blade, CSS, JavaScript, Vite, Tailwind CSS.
-- Tích hợp tùy chọn: SMTP để gửi OTP, Google OAuth, Cloudinary để lưu ảnh và VNPAY sandbox.
+- Tích hợp tùy chọn: Resend API để gửi OTP trên Render, SMTP khi chạy local, Google OAuth, Cloudinary để lưu ảnh và VNPAY sandbox.
 
 ## Cài đặt trên Windows
 
@@ -42,7 +42,7 @@ Nếu chọn MySQL thay SQLite, tạo database trước rồi sửa `DB_CONNECTI
 
 ### Tích hợp ngoài (tùy chọn)
 
-- **Email OTP:** cấu hình SMTP trong `.env` (`MAIL_*`). Nếu chưa cấu hình, đăng ký cần gửi OTP có thể không hoạt động.
+- **Email OTP:** trên Render, tạo API key Resend rồi đặt `RESEND_API_KEY`, `MAIL_FROM_ADDRESS` và `MAIL_FROM_NAME` trong Environment của dịch vụ `kinetic-roots`. Địa chỉ gửi phải là sender/domain đã xác minh trong Resend; sender thử nghiệm của Resend chỉ gửi tới địa chỉ email của chủ tài khoản. Ứng dụng gửi qua HTTPS API, vì Render Free chặn kết nối SMTP đi ra các cổng 25, 465 và 587. Ở local có thể dùng SMTP bằng các biến `MAIL_*`.
 - **Google:** tạo OAuth client dạng Web application, rồi điền `GOOGLE_CLIENT_ID` và `GOOGLE_CLIENT_SECRET`. Trong Google Cloud, thêm callback `https://<địa-chỉ-web>/auth/google/callback` vào Authorized redirect URIs. Trên Render, đặt hai biến môi trường này trong dịch vụ `kinetic-roots`; ứng dụng tự dùng `RENDER_EXTERNAL_URL` để tạo callback nếu `GOOGLE_REDIRECT_URI` chưa được đặt.
 - **Cloudinary:** điền `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` để tải ảnh sản phẩm lên dịch vụ.
 - **VNPAY:** điền `VNPAY_TMN_CODE` và `VNPAY_HASH_SECRET` của môi trường sandbox. COD không cần cấu hình này.

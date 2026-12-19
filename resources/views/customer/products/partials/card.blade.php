@@ -9,10 +9,10 @@
 <article class="product-card">
     <a href="{{ route('products.show', $product->id) }}" class="product-image">
         @if($image)
-
-            <img src="{{ $image }}" alt="{{ $product->name }}" >
+            <img src="{{ $image }}" alt="{{ $product->name }}" onerror="this.hidden=true; this.nextElementSibling.hidden=false">
+            <span class="product-image-fallback" hidden><i class="ti ti-shirt"></i><small>Ảnh đang cập nhật</small></span>
         @else
-            <i class="ti ti-shirt"></i>
+            <span class="product-image-fallback"><i class="ti ti-shirt"></i><small>Chưa có ảnh</small></span>
         @endif
         <span class="badge">New</span>
         <button type="button" aria-label="Yeu thich"><i class="ti ti-heart"></i></button>

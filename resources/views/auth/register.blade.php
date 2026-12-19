@@ -3,6 +3,9 @@
 @section('title', 'Đăng ký - KINETIC ROOTS')
 
 @section('content')
+    @if (session('error'))
+        <div class="mb-4 rounded-lg border border-red-300 bg-red-50 p-3 text-sm font-semibold text-red-700" role="alert">{{ session('error') }}</div>
+    @endif
     <h2 class="text-sm font-bold text-[#e63946] uppercase tracking-wider mb-2">Đăng Ký</h2>
     <h1 class="text-4xl font-extrabold uppercase mb-6">Tạo Tài Khoản</h1>
     

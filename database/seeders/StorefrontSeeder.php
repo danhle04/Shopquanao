@@ -22,7 +22,7 @@ class StorefrontSeeder extends Seeder
 
             ['Áo sơ mi', 'Áo sơ mi form rộng', 389000, 'https://images.unsplash.com/photo-1596755094514-f87e34085b2c?auto=format&fit=crop&w=900&q=80', 'Áo sơ mi phom rộng có thể mặc riêng hoặc khoác ngoài áo thun.'],
             ['Áo sơ mi', 'Áo sơ mi Oxford trắng', 429000, 'https://images.unsplash.com/photo-1598033129183-c4f50c736f10?auto=format&fit=crop&w=900&q=80', 'Chất vải Oxford đứng phom, phù hợp cả đi học và đi làm.'],
-            ['Áo sơ mi', 'Áo sơ mi denim xanh', 459000, 'https://images.unsplash.com/photo-1603252110481-7cd5f2bd0f44?auto=format&fit=crop&w=900&q=80', 'Sơ mi denim xanh dễ phối cùng quần jean hoặc quần kaki.'],
+            ['Áo sơ mi', 'Áo sơ mi denim xanh', 459000, 'https://images.unsplash.com/photo-1573662073208-1f58a071c756?auto=format&fit=crop&w=900&q=80', 'Sơ mi denim xanh dễ phối cùng quần jean hoặc quần kaki.'],
             ['Áo sơ mi', 'Áo sơ mi sọc casual', 399000, 'https://images.unsplash.com/photo-1602810318383-e386cc2a3ccf?auto=format&fit=crop&w=900&q=80', 'Họa tiết sọc thanh lịch với chất vải nhẹ, dễ mặc hằng ngày.'],
             ['Áo sơ mi', 'Áo sơ mi linen beige', 419000, 'https://images.unsplash.com/photo-1603252109303-2751441dd157?auto=format&fit=crop&w=900&q=80', 'Sơ mi linen màu beige thoáng nhẹ, mang phong cách tối giản.'],
 

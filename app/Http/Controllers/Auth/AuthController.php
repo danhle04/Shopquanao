@@ -128,6 +128,12 @@ class AuthController extends Controller
                     throw new \RuntimeException('Resend rejected the email request.');
                 }
             } else {
+                // Render Free blocks outbound SMTP, and Laravel's log mailer can
+                // appear successful without delivering any message.
+                if (app()->environment('production') || in_array(config('mail.default'), ['log', 'array'], true)) {
+                    throw new \RuntimeException('Email delivery is not configured. Set RESEND_API_KEY for production.');
+                }
+
                 Mail::html($htmlTemplate, function ($msg) use ($request) {
                     $msg->to($request->email)->subject('Xác minh tài khoản - KINETIC ROOTS');
                 });

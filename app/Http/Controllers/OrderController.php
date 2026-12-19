@@ -130,6 +130,15 @@ class OrderController extends Controller
 
         $totalAmount = $subtotal + $shippingFee;
 
+        // Do not create an order or reserve stock if the VNPAY sandbox is not configured.
+        if ($request->payment_method !== 'COD'
+            && (!env('VNPAY_TMN_CODE') || !env('VNPAY_HASH_SECRET'))) {
+            return redirect()->back()->withInput()->with(
+                'error',
+                'Thanh toán VNPAY chưa được cấu hình. Vui lòng chọn COD hoặc liên hệ cửa hàng.'
+            );
+        }
+
         // 4. Sử dụng Database Transaction để xử lý tạo đơn hàng & trừ kho hàng
         DB::beginTransaction();
         try {
@@ -189,26 +198,30 @@ class OrderController extends Controller
                 $vnp_HashSecret = env('VNPAY_HASH_SECRET');
 
                 $vnp_TxnRef = $order->id;
-                $vnp_OrderInfo = "Thanh toan don hang #" . $order->id . " tai KINETIC ROOTS";
+                // VNPAY OrderInfo must be unaccented and should not contain special characters.
+                $vnp_OrderInfo = "Thanh toan don hang " . $order->id . " KINETIC ROOTS";
                 $vnp_OrderType = "billpayment";
                 $vnp_Amount = $totalAmount * 100; // Nhân 100 theo cấu trúc tiền tệ VNPAY
                 $vnp_Locale = "vn";
                 $vnp_IpAddr = $request->ip();
                 $vnp_BankCode = $request->payment_method;
+                $vnp_Now = now('Asia/Ho_Chi_Minh');
 
                 $inputData = array(
                     "vnp_Version" => "2.1.0",
                     "vnp_TmnCode" => $vnp_TmnCode,
                     "vnp_Amount" => $vnp_Amount,
                     "vnp_Command" => "pay",
-                    "vnp_CreateDate" => date('YmdHis'),
+                    "vnp_CreateDate" => $vnp_Now->format('YmdHis'),
                     "vnp_CurrCode" => "VND",
                     "vnp_IpAddr" => $vnp_IpAddr,
                     "vnp_Locale" => $vnp_Locale,
                     "vnp_OrderInfo" => $vnp_OrderInfo,
                     "vnp_OrderType" => $vnp_OrderType,
                     "vnp_ReturnUrl" => $vnp_Returnurl,
-                    "vnp_TxnRef" => $vnp_TxnRef
+                    "vnp_TxnRef" => $vnp_TxnRef,
+                    "vnp_BankCode" => $vnp_BankCode,
+                    "vnp_ExpireDate" => $vnp_Now->copy()->addMinutes(15)->format('YmdHis')
                 );
 
                 ksort($inputData);

@@ -204,7 +204,6 @@ class OrderController extends Controller
                 $vnp_Amount = $totalAmount * 100; // Nhân 100 theo cấu trúc tiền tệ VNPAY
                 $vnp_Locale = "vn";
                 $vnp_IpAddr = $request->ip();
-                $vnp_BankCode = $request->payment_method;
                 $vnp_Now = now('Asia/Ho_Chi_Minh');
 
                 $inputData = array(
@@ -220,7 +219,6 @@ class OrderController extends Controller
                     "vnp_OrderType" => $vnp_OrderType,
                     "vnp_ReturnUrl" => $vnp_Returnurl,
                     "vnp_TxnRef" => $vnp_TxnRef,
-                    "vnp_BankCode" => $vnp_BankCode,
                     "vnp_ExpireDate" => $vnp_Now->copy()->addMinutes(15)->format('YmdHis')
                 );
 

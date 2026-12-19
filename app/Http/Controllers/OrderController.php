@@ -132,7 +132,7 @@ class OrderController extends Controller
 
         // Do not create an order or reserve stock if the VNPAY sandbox is not configured.
         if ($request->payment_method !== 'COD'
-            && (!env('VNPAY_TMN_CODE') || !env('VNPAY_HASH_SECRET'))) {
+            && (!config('services.vnpay.tmn_code') || !config('services.vnpay.hash_secret'))) {
             return redirect()->back()->withInput()->with(
                 'error',
                 'Thanh toán VNPAY chưa được cấu hình. Vui lòng chọn COD hoặc liên hệ cửa hàng.'
@@ -192,10 +192,10 @@ class OrderController extends Controller
 
             // Nếu là VNPAYQR hoặc VNBANK, chuyển hướng sang cổng thanh toán VNPAY
             if ($request->payment_method === 'VNPAYQR' || $request->payment_method === 'VNBANK') {
-                $vnp_Url = "https://sandbox.vnpayment.vn/paymentv2/vpcpay.html";
+                $vnp_Url = config('services.vnpay.url');
                 $vnp_Returnurl = route('checkout.success');
-                $vnp_TmnCode = env('VNPAY_TMN_CODE');
-                $vnp_HashSecret = env('VNPAY_HASH_SECRET');
+                $vnp_TmnCode = config('services.vnpay.tmn_code');
+                $vnp_HashSecret = config('services.vnpay.hash_secret');
 
                 $vnp_TxnRef = $order->id;
                 // VNPAY OrderInfo must be unaccented and should not contain special characters.
@@ -351,13 +351,13 @@ class OrderController extends Controller
                 $hashParts[] = urlencode((string) $key) . '=' . urlencode((string) $value);
             }
         }
-        $expectedHash = hash_hmac('sha512', implode('&', $hashParts), (string) env('VNPAY_HASH_SECRET'));
+        $expectedHash = hash_hmac('sha512', implode('&', $hashParts), (string) config('services.vnpay.hash_secret'));
 
         if (!$receivedHash || !hash_equals($expectedHash, $receivedHash)) {
             return response()->json(['RspCode' => '97', 'Message' => 'Invalid signature']);
         }
 
-        if (($data['vnp_TmnCode'] ?? '') !== (string) env('VNPAY_TMN_CODE')) {
+        if (($data['vnp_TmnCode'] ?? '') !== (string) config('services.vnpay.tmn_code')) {
             return response()->json(['RspCode' => '97', 'Message' => 'Invalid merchant']);
         }
 

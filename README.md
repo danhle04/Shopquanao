@@ -45,7 +45,7 @@ Nếu chọn MySQL thay SQLite, tạo database trước rồi sửa `DB_CONNECTI
 - **Email OTP:** trên Render, tạo API key Resend rồi đặt `RESEND_API_KEY`, `MAIL_FROM_ADDRESS` và `MAIL_FROM_NAME` trong Environment của dịch vụ `kinetic-roots`. Địa chỉ gửi phải là sender/domain đã xác minh trong Resend; sender thử nghiệm của Resend chỉ gửi tới địa chỉ email của chủ tài khoản. Ứng dụng gửi qua HTTPS API, vì Render Free chặn kết nối SMTP đi ra các cổng 25, 465 và 587. Ở local có thể dùng SMTP bằng các biến `MAIL_*`.
 - **Google:** tạo OAuth client dạng Web application, rồi điền `GOOGLE_CLIENT_ID` và `GOOGLE_CLIENT_SECRET`. Trong Google Cloud, thêm callback `https://<địa-chỉ-web>/auth/google/callback` vào Authorized redirect URIs. Trên Render, đặt hai biến môi trường này trong dịch vụ `kinetic-roots`; ứng dụng tự dùng `RENDER_EXTERNAL_URL` để tạo callback nếu `GOOGLE_REDIRECT_URI` chưa được đặt.
 - **Cloudinary:** điền `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` để tải ảnh sản phẩm lên dịch vụ.
-- **VNPAY:** điền `VNPAY_TMN_CODE` và `VNPAY_HASH_SECRET` của môi trường sandbox. COD không cần cấu hình này.
+- **VNPAY Sandbox:** điền `VNPAY_TMN_CODE`, `VNPAY_HASH_SECRET` và `VNPAY_URL` theo email cấp thông tin tích hợp của merchant. URL mặc định là `https://sandbox.vnpaytest.vn/paymentv2/vpcpay.html`. COD không cần cấu hình này.
 
 Seeder tạo tài khoản demo `admin1@gmail.com` và `admin2@gmail.com` với mật khẩu `123456`. Đây chỉ là tài khoản dùng thử local; hãy đổi mật khẩu và không dùng thông tin này ở môi trường thật.
 

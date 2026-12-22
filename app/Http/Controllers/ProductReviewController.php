@@ -35,11 +35,9 @@ class ProductReviewController extends Controller
             ['rating' => $data['rating'], 'comment' => $data['comment'] ?? null]
         );
 
-        if (!$existingReview) {
-            $coupon = FreeShippingReward::issue(Auth::user(), 'REVIEW');
-            return back()->with('success', 'Đánh giá đã lưu! Mã miễn phí vận chuyển của bạn: ' . $coupon->code);
-        }
-
-        return back()->with('success', 'Đánh giá của bạn đã được cập nhật.');
+        $coupon = FreeShippingReward::issue(Auth::user(), 'REVIEW', 'P' . $product->id);
+        $message = $existingReview ? 'Đánh giá đã cập nhật.' : 'Đánh giá đã lưu.';
+        return redirect()->to(route('products.show', $product->id) . '#reviews')
+            ->with('success', $message . ' Mã miễn phí vận chuyển của bạn: ' . $coupon->code);
     }
 }

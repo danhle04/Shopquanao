@@ -10,6 +10,10 @@ return [
         'key' => env('RESEND_API_KEY'),
     ],
 
+    'otp' => [
+        'driver' => env('OTP_MAIL_DRIVER', env('RESEND_API_KEY') ? 'resend' : 'smtp'),
+    ],
+
     'ses' => [
         'key'    => env('AWS_ACCESS_KEY_ID'),
         'secret' => env('AWS_SECRET_ACCESS_KEY'),

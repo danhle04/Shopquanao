@@ -123,7 +123,13 @@ class AuthController extends Controller
 
         try {
             $resendKey = config('services.resend.key');
-            if ($resendKey) {
+            $otpMailDriver = config('services.otp.driver', $resendKey ? 'resend' : 'smtp');
+
+            if ($otpMailDriver === 'resend') {
+                if (!$resendKey) {
+                    throw new \RuntimeException('RESEND_API_KEY is required when OTP_MAIL_DRIVER=resend.');
+                }
+
                 $response = Http::withToken($resendKey)
                     ->acceptJson()
                     ->timeout(15)
@@ -137,16 +143,16 @@ class AuthController extends Controller
                 if (!$response->successful()) {
                     throw new \RuntimeException('Resend rejected the email request.');
                 }
-            } else {
-                // Render Free blocks outbound SMTP, and Laravel's log mailer can
-                // appear successful without delivering any message.
-                if (app()->environment('production') || in_array(config('mail.default'), ['log', 'array'], true)) {
-                    throw new \RuntimeException('Email delivery is not configured. Set RESEND_API_KEY for production.');
+            } elseif ($otpMailDriver === 'smtp') {
+                if (in_array(config('mail.default'), ['log', 'array'], true)) {
+                    throw new \RuntimeException('Set MAIL_MAILER=smtp to enable SMTP delivery.');
                 }
 
                 Mail::html($htmlTemplate, function ($msg) use ($request) {
                     $msg->to($request->email)->subject('Xác minh tài khoản - KINETIC ROOTS');
                 });
+            } else {
+                throw new \RuntimeException('OTP_MAIL_DRIVER must be resend or smtp.');
             }
         } catch (\Throwable $exception) {
             session()->forget(['verify_email', 'verify_otp', 'otp_expires_at', 'temp_user_data']);

@@ -6,6 +6,7 @@ use App\Models\Category;
 use App\Models\Product;
 use App\Models\ProductImage;
 use App\Models\ProductSize;
+use App\Models\Promotion;
 use Illuminate\Database\Seeder;
 
 /** Seed public catalog samples without creating predictable demo accounts. */
@@ -58,6 +59,29 @@ class StorefrontSeeder extends Seeder
                     ['extra_price' => 0, 'stock_quantity' => 20, 'is_active' => true],
                 );
             }
+        }
+
+        foreach ([
+            'ROOTS5' => 5,
+            'ROOTS8' => 8,
+            'ROOTS12' => 12,
+            'ROOTS15' => 15,
+            'ROOTS20' => 20,
+        ] as $code => $percent) {
+            Promotion::firstOrCreate(
+                ['code' => $code],
+                [
+                    'discount_type' => 'percent',
+                    'discount_value' => $percent,
+                    'minimum_order_amount' => 0,
+                    'maximum_discount_amount' => 100000,
+                    'usage_limit' => 100,
+                    'used_count' => 0,
+                    'starts_at' => now(),
+                    'ends_at' => now()->addYear(),
+                    'is_active' => true,
+                ],
+            );
         }
     }
 }

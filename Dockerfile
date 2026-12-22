@@ -41,4 +41,4 @@ RUN sed -i 's/Listen 80/Listen 10000/' /etc/apache2/ports.conf \
 EXPOSE 10000
 
 # Xóa cache cấu hình,chạy cập nhật Database và bật máy chủ Apache
-CMD php artisan config:cache && php artisan migrate --force && php artisan db:seed --class=StorefrontSeeder --force && apache2-foreground
+CMD php artisan config:cache && php artisan migrate --force && php artisan db:seed --class=StorefrontSeeder --force && php artisan db:seed --class=AdminBootstrapSeeder --force && apache2-foreground

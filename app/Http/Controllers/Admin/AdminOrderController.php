@@ -92,6 +92,12 @@ class AdminOrderController extends Controller
                 return redirect()->back()->with('error', 'Đơn hàng đã hủy không thể đổi trạng thái nữa.');
             }
 
+            if ($order->payment_method === 'Online'
+                && $order->payment_status !== 'DaThanhToan'
+                && in_array($request->input('delivery_status'), ['DangXuLy', 'DangGiao', 'DaGiao'], true)) {
+                return redirect()->back()->with('error', 'Đơn VNPAY chưa thanh toán thành công nên chưa thể xác nhận hoặc giao hàng.');
+            }
+
             // Trường hợp: Admin yêu cầu HỦY ĐƠN
             if ($request->input('delivery_status') === 'DaHuy') {
                 // Hoàn trả số lượng sản phẩm về lại kho hàng

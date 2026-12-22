@@ -63,7 +63,7 @@
                         <th style="text-align: right;">TỔNG TIỀN</th>
                         <th style="text-align: center;">P.THỨC</th>
                         <th style="text-align: center; width: 130px;">TRẠNG THÁI</th>
-                        <th style="text-align: center; width: 80px;">CHI TIẾT</th>
+                        <th style="text-align: center; width: 190px;">THAO TÁC</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -103,6 +103,16 @@
                                 @endif
                             </td>
                             <td style="text-align: center;">
+                                @if($order->delivery_status === 'ChoXuLy' && ($order->payment_method !== 'Online' || $order->payment_status === 'DaThanhToan'))
+                                    <form action="{{ route('admin.orders.updateStatus', $order->id) }}" method="POST" style="display:inline-block;">
+                                        @csrf
+                                        @method('PUT')
+                                        <input type="hidden" name="delivery_status" value="DangXuLy">
+                                        <button type="submit" class="action-btn" title="Xác nhận đơn hàng" style="width:auto;padding:0 8px;border:0;background:#15803d;color:#fff;font-size:11px;font-weight:700;" onclick="return confirm('Xác nhận tiếp nhận và xử lý đơn hàng này?')">
+                                            <i class="ti ti-circle-check" style="font-size:15px;"></i> XÁC NHẬN
+                                        </button>
+                                    </form>
+                                @endif
                                 <a href="{{ route('admin.orders.show', $order->id) }}" class="action-btn" title="Xem chi tiết" style="color: var(--text);">
                                     <i class="ti ti-eye" style="font-size: 18px;"></i>
                                 </a>

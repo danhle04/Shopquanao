@@ -9,9 +9,12 @@
 @section('content')
 <div style="display: flex; flex-direction: column; gap: 24px; width: 100%;">
 
-    <div>
+    <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap;">
         <a href="{{ route('admin.orders.index') }}" style="text-decoration: none; display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-ui); font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; transition: color 0.2s;" onmouseover="this.style.color='var(--text)'" onmouseout="this.style.color='var(--muted)'">
             <i class="ti ti-arrow-left" style="font-size: 14px;"></i> QUAY LẠI DANH SÁCH ĐƠN HÀNG
+        </a>
+        <a href="{{ route('admin.dashboard') }}" style="text-decoration:none;display:inline-flex;align-items:center;gap:7px;padding:9px 13px;border:1px solid var(--line-2);border-radius:5px;color:var(--text);font-family:var(--font-ui);font-size:11px;font-weight:700;">
+            <i class="ti ti-layout-dashboard"></i> QUAY LẠI TRANG QUẢN TRỊ
         </a>
     </div>
 
@@ -131,6 +134,19 @@
                 <div style="font-family: var(--font-ui); font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; border-bottom: 1px solid var(--line); padding-bottom: 8px; margin-bottom: 16px;">
                     CẬP NHẬT TIẾN ĐỘ ĐƠN HÀNG
                 </div>
+
+                @if($order->delivery_status === 'ChoXuLy' && ($order->payment_method !== 'Online' || $order->payment_status === 'DaThanhToan'))
+                    <form action="{{ route('admin.orders.updateStatus', $order->id) }}" method="POST">
+                        @csrf
+                        @method('PUT')
+                        <input type="hidden" name="delivery_status" value="DangXuLy">
+                        <button type="submit" class="admin-btn-save" style="width:100%;background:#15803d;" onclick="return confirm('Xác nhận tiếp nhận và xử lý đơn hàng này?')">
+                            <i class="ti ti-circle-check" style="font-size:16px;"></i> XÁC NHẬN ĐƠN HÀNG
+                        </button>
+                    </form>
+                @elseif($order->delivery_status === 'ChoXuLy' && $order->payment_method === 'Online')
+                    <p style="margin:0;padding:12px;background:#fff7ed;color:#9a3412;border-radius:5px;font-size:12px;">Chờ khách thanh toán VNPAY thành công mới xác nhận được đơn.</p>
+                @endif
 
                 <form action="{{ route('admin.orders.updateStatus', $order->id) }}" method="POST" style="display: flex; flex-direction: column; gap: 16px;">
                     @csrf

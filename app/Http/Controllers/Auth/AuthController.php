@@ -7,8 +7,6 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\Rule;
 use App\Support\FreeShippingReward;
 use Illuminate\Support\Str;
@@ -85,85 +83,33 @@ class AuthController extends Controller
                 : null,
         ];
 
-        // Tạo mã OTP 6 số
-        $otp = random_int(100000, 999999);
-        
-        //thời gian hết hạn OTP là 2 phút
-        $phutHetHan = 2; 
-        $expiresAt = now()->addMinutes($phutHetHan); 
-        
-        // $expiresAt = now()->addSeconds(30);
-        // $thoiGianThongBao = "30 giây"; // Đổi lại text trong email
-
-        $thoiGianThongBao = "$phutHetHan phút";
-
-        // Lưu toàn bộ thông tin vào Session
-        session([
-            'temp_user_data' => $userData,
-            'verify_email' => $request->email,
-            'verify_otp' => $otp,
-            'otp_expires_at' => $expiresAt
+        // Tạo tài khoản ngay, không yêu cầu gửi hoặc nhập OTP.
+        $existingUser = User::where('email', $request->email)->first();
+        $finalData = array_merge($userData, [
+            'is_active' => true,
+            'email_verified_at' => now(),
         ]);
 
-        // Gửi email
-        // Mail::raw("Mã xác minh tài khoản của bạn là: $otp. Mã chỉ có hiệu lực trong 2 phút.", function($msg) use ($request) {
-        //     $msg->to($request->email)->subject('Xác minh tài khoản - KINETIC ROOTS');
-        // });
-
-        $htmlTemplate = "
-            <div style='font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;'>
-                <div style='text-align: center; margin-bottom: 30px;'>
-                    <h1 style='color: black; font-size: 32px; font-weight: bold; margin: 0;'>KINETIC ROOTS</h1>
-                </div>
-                <div style='color: #1a1a1a; font-size: 16px; line-height: 1.5;'>
-                    <p>Mã xác minh tài khoản của bạn là: <strong style='font-size: 18px;'>{$otp}</strong>. Mã chỉ có hiệu lực trong {$thoiGianThongBao}.</p>
-                </div>
-            </div>
-        ";
-
-        try {
-            $resendKey = config('services.resend.key');
-            $otpMailDriver = config('services.otp.driver', $resendKey ? 'resend' : 'smtp');
-
-            if ($otpMailDriver === 'resend') {
-                if (!$resendKey) {
-                    throw new \RuntimeException('RESEND_API_KEY is required when OTP_MAIL_DRIVER=resend.');
-                }
-
-                $response = Http::withToken($resendKey)
-                    ->acceptJson()
-                    ->timeout(15)
-                    ->post('https://api.resend.com/emails', [
-                        'from' => config('mail.from.name') . ' <' . config('mail.from.address') . '>',
-                        'to' => [$request->email],
-                        'subject' => 'Xác minh tài khoản - KINETIC ROOTS',
-                        'html' => $htmlTemplate,
-                    ]);
-
-                if (!$response->successful()) {
-                    throw new \RuntimeException('Resend rejected the email request.');
-                }
-            } elseif ($otpMailDriver === 'smtp') {
-                if (in_array(config('mail.default'), ['log', 'array'], true)) {
-                    throw new \RuntimeException('Set MAIL_MAILER=smtp to enable SMTP delivery.');
-                }
-
-                Mail::html($htmlTemplate, function ($msg) use ($request) {
-                    $msg->to($request->email)->subject('Xác minh tài khoản - KINETIC ROOTS');
-                });
-            } else {
-                throw new \RuntimeException('OTP_MAIL_DRIVER must be resend or smtp.');
+        if ($existingUser) {
+            $user = $existingUser;
+            if (empty($user->referral_code)) {
+                $finalData['referral_code'] = $this->newReferralCode();
             }
-        } catch (\Throwable $exception) {
-            session()->forget(['verify_email', 'verify_otp', 'otp_expires_at', 'temp_user_data']);
-            report($exception);
-
-            return redirect()->back()
-                ->withInput($request->except(['password', 'password_confirmation']))
-                ->with('error', 'Không gửi được mã xác minh. Vui lòng kiểm tra cấu hình email rồi thử lại.');
+            $user->update($finalData);
+        } else {
+            $user = User::create(array_merge($finalData, [
+                'referral_code' => $this->newReferralCode(),
+            ]));
         }
 
-        return redirect()->route('otp.form');
+        if ($user->referred_by_user_id) {
+            FreeShippingReward::issue($user, 'WELCOME');
+            FreeShippingReward::issue($user->referrer, 'FRIEND');
+        }
+
+        session()->forget(['verify_email', 'verify_otp', 'otp_expires_at', 'temp_user_data']);
+
+        return redirect()->route('login')->with('success', 'Đăng ký tài khoản thành công! Vui lòng đăng nhập.');
     }
 
     public function showOtpForm()

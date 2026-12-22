@@ -40,15 +40,12 @@ class CustomerController extends Controller
 
         $reviewCount = $product->reviews->count();
         $averageRating = $reviewCount ? round($product->reviews->avg('rating'), 1) : null;
-        $existingReview = Auth::check()
-            ? ProductReview::where('product_id', $product->id)->where('user_id', Auth::id())->first()
-            : null;
         $canReview = Auth::check() && Order::where('user_id', Auth::id())
             ->where('delivery_status', 'DaGiao')
             ->whereHas('items.productSize', fn ($query) => $query->where('product_id', $product->id))
             ->exists();
 
-        return view('customer.products.show', compact('product', 'relatedProducts', 'reviewCount', 'averageRating', 'existingReview', 'canReview'));
+        return view('customer.products.show', compact('product', 'relatedProducts', 'reviewCount', 'averageRating', 'canReview'));
     }
 
     public function products(Request $request)

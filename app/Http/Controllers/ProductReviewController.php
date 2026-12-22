@@ -7,6 +7,7 @@ use App\Models\Product;
 use App\Models\ProductReview;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use App\Support\FreeShippingReward;
 
 class ProductReviewController extends Controller
@@ -27,17 +28,18 @@ class ProductReviewController extends Controller
             return back()->with('error', 'Bạn cần mua và nhận sản phẩm trước khi đánh giá.');
         }
 
-        $existingReview = ProductReview::where('product_id', $product->id)
-            ->where('user_id', Auth::id())->first();
+        $coupon = DB::transaction(function () use ($data, $product) {
+            $review = ProductReview::create([
+                'product_id' => $product->id,
+                'user_id' => Auth::id(),
+                'rating' => $data['rating'],
+                'comment' => $data['comment'] ?? null,
+            ]);
 
-        ProductReview::updateOrCreate(
-            ['product_id' => $product->id, 'user_id' => Auth::id()],
-            ['rating' => $data['rating'], 'comment' => $data['comment'] ?? null]
-        );
+            return FreeShippingReward::issue(Auth::user(), 'REVIEW', 'R' . $review->id);
+        });
 
-        $coupon = FreeShippingReward::issue(Auth::user(), 'REVIEW', 'P' . $product->id);
-        $message = $existingReview ? 'Đánh giá đã cập nhật.' : 'Đánh giá đã lưu.';
         return redirect()->to(route('products.show', $product->id) . '#reviews')
-            ->with('success', $message . ' Mã miễn phí vận chuyển của bạn: ' . $coupon->code);
+            ->with('success', 'Đánh giá đã được gửi. Mã miễn phí vận chuyển của bạn: ' . $coupon->code);
     }
 }

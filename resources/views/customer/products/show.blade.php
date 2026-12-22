@@ -103,6 +103,10 @@
             <h2 style="font-size:22px; margin:0;">Đánh giá sản phẩm</h2>
             <span style="color:var(--muted);">{{ $reviewCount ? '★ ' . number_format($averageRating, 1) . ' / 5 · ' . $reviewCount . ' đánh giá' : 'Chưa có đánh giá' }}</span>
         </div>
+        <div style="margin-top:14px;padding:15px 18px;background:var(--panel);border:1px solid var(--line-2);border-radius:8px;">
+            <strong>{{ $product->name }}</strong>
+            <p style="margin:6px 0 0;color:var(--muted);line-height:1.6;white-space:pre-line;">{{ $product->description ?: 'Chưa có mô tả cho sản phẩm này.' }}</p>
+        </div>
         @if(session('success'))<div style="margin-top:16px;padding:12px;background:#ecfdf5;color:#166534;border-radius:6px;">{{ session('success') }}</div>@endif
         @if(session('error'))<div style="margin-top:16px;padding:12px;background:#fef2f2;color:#991b1b;border-radius:6px;">{{ session('error') }}</div>@endif
         @auth
@@ -111,12 +115,12 @@
                     @csrf
                     <label for="rating" style="display:block;font-weight:700;margin-bottom:8px;">Đánh giá của bạn (1–5 sao)</label>
                     <select id="rating" name="rating" required style="padding:10px;border:1px solid var(--line-2);border-radius:5px;background:var(--bg);color:var(--text);">
-                        @for($star = 5; $star >= 1; $star--)<option value="{{ $star }}" @selected(old('rating', $existingReview?->rating ?? 5) == $star)>{{ $star }} sao</option>@endfor
+                        @for($star = 5; $star >= 1; $star--)<option value="{{ $star }}" @selected(old('rating', 5) == $star)>{{ $star }} sao</option>@endfor
                     </select>
-                    <textarea name="comment" maxlength="2000" rows="3" placeholder="Chia sẻ cảm nhận về sản phẩm (không bắt buộc)" style="display:block;width:100%;margin:12px 0;padding:12px;border:1px solid var(--line-2);border-radius:5px;background:var(--bg);color:var(--text);">{{ old('comment', $existingReview?->comment) }}</textarea>
+                    <textarea name="comment" maxlength="2000" rows="3" placeholder="Chia sẻ cảm nhận về sản phẩm (không bắt buộc)" style="display:block;width:100%;margin:12px 0;padding:12px;border:1px solid var(--line-2);border-radius:5px;background:var(--bg);color:var(--text);">{{ old('comment') }}</textarea>
                     @error('rating')<small style="color:#b91c1c;">{{ $message }}</small>@enderror
                     @error('comment')<small style="color:#b91c1c;">{{ $message }}</small>@enderror
-                    <button type="submit" style="border:0;border-radius:5px;padding:11px 18px;background:var(--text);color:var(--bg);font-weight:700;">{{ $existingReview ? 'CẬP NHẬT ĐÁNH GIÁ' : 'GỬI ĐÁNH GIÁ' }}</button>
+                    <button type="submit" style="border:0;border-radius:5px;padding:11px 18px;background:var(--text);color:var(--bg);font-weight:700;">GỬI ĐÁNH GIÁ</button>
                 </form>
             @else
                 <p style="margin-top:18px;color:var(--muted);">Chỉ khách đã nhận sản phẩm mới có thể đánh giá.</p>

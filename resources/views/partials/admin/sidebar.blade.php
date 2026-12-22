@@ -24,6 +24,10 @@
             <i class="ti ti-tags"></i>
             <span>Quản lý danh mục</span>
         </a>
+        <a href="{{ route('admin.promotions.index') }}" class="{{ request()->routeIs('admin.promotions.*') ? 'active' : '' }}">
+            <i class="ti ti-discount-2"></i>
+            <span>Mã khuyến mãi</span>
+        </a>
     </nav>
 
     <a href="{{ route('logout') }}" style="display: flex; align-items: center; gap: 10px; margin-top: auto; padding: 18px 30px; color: #e63946; font-family: var(--font-ui); font-size: 13px; font-weight: 700; text-transform: uppercase; border-top: 1px solid var(--line); text-decoration: none; transition: background 0.2s;" onmouseover="this.style.background='rgba(230, 57, 70, 0.08)'" onmouseout="this.style.background='transparent'">

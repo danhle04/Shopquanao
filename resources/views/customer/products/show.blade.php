@@ -97,6 +97,46 @@
 
         </div>
     </div>
+
+    <section style="margin-top: 56px; border-top: 1px solid var(--line-2, #ddd); padding-top: 30px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:16px; flex-wrap:wrap;">
+            <h2 style="font-size:22px; margin:0;">Đánh giá sản phẩm</h2>
+            <span style="color:var(--muted);">{{ $reviewCount ? '★ ' . number_format($averageRating, 1) . ' / 5 · ' . $reviewCount . ' đánh giá' : 'Chưa có đánh giá' }}</span>
+        </div>
+        @if(session('success'))<div style="margin-top:16px;padding:12px;background:#ecfdf5;color:#166534;border-radius:6px;">{{ session('success') }}</div>@endif
+        @if(session('error'))<div style="margin-top:16px;padding:12px;background:#fef2f2;color:#991b1b;border-radius:6px;">{{ session('error') }}</div>@endif
+        @auth
+            @if($canReview)
+                <form method="POST" action="{{ route('products.reviews.store', $product) }}" style="margin:20px 0;padding:20px;background:var(--panel);border:1px solid var(--line-2);border-radius:8px;max-width:680px;">
+                    @csrf
+                    <label for="rating" style="display:block;font-weight:700;margin-bottom:8px;">Đánh giá của bạn (1–5 sao)</label>
+                    <select id="rating" name="rating" required style="padding:10px;border:1px solid var(--line-2);border-radius:5px;background:var(--bg);color:var(--text);">
+                        @for($star = 5; $star >= 1; $star--)<option value="{{ $star }}" @selected(old('rating', $existingReview?->rating ?? 5) == $star)>{{ $star }} sao</option>@endfor
+                    </select>
+                    <textarea name="comment" maxlength="2000" rows="3" placeholder="Chia sẻ cảm nhận về sản phẩm (không bắt buộc)" style="display:block;width:100%;margin:12px 0;padding:12px;border:1px solid var(--line-2);border-radius:5px;background:var(--bg);color:var(--text);">{{ old('comment', $existingReview?->comment) }}</textarea>
+                    @error('rating')<small style="color:#b91c1c;">{{ $message }}</small>@enderror
+                    @error('comment')<small style="color:#b91c1c;">{{ $message }}</small>@enderror
+                    <button type="submit" style="border:0;border-radius:5px;padding:11px 18px;background:var(--text);color:var(--bg);font-weight:700;">{{ $existingReview ? 'CẬP NHẬT ĐÁNH GIÁ' : 'GỬI ĐÁNH GIÁ' }}</button>
+                </form>
+            @else
+                <p style="margin-top:18px;color:var(--muted);">Chỉ khách đã nhận sản phẩm mới có thể đánh giá.</p>
+            @endif
+        @else
+            <p style="margin-top:18px;color:var(--muted);"><a href="{{ route('login') }}">Đăng nhập</a> và nhận sản phẩm để gửi đánh giá.</p>
+        @endauth
+        <div style="display:grid;gap:12px;margin-top:18px;">
+            @forelse($product->reviews->sortByDesc('created_at') as $review)
+                <article style="padding:16px;background:var(--panel);border:1px solid var(--line-2);border-radius:8px;">
+                    <strong>{{ $review->user?->name ?? 'Khách hàng' }}</strong>
+                    <span style="color:#c47a20;margin-left:8px;">{{ str_repeat('★', $review->rating) }}{{ str_repeat('☆', 5 - $review->rating) }}</span>
+                    <small style="display:block;color:var(--muted);margin-top:3px;">{{ $review->created_at->format('d/m/Y') }}</small>
+                    @if($review->comment)<p style="margin:10px 0 0;white-space:pre-line;">{{ $review->comment }}</p>@endif
+                </article>
+            @empty
+                <p style="color:var(--muted);">Hãy là người đầu tiên đánh giá sản phẩm này.</p>
+            @endforelse
+        </div>
+    </section>
 </div>
 
 <!-- Thêm tí CSS inline style cho radio chọn size hoạt động mượt mà hơn -->

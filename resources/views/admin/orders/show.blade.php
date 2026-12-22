@@ -174,6 +174,17 @@
                 <div style="color: var(--muted); font-weight: 500;">
                     Mã tài khoản đặt: <span style="color: var(--text); font-weight: 700; font-family: var(--font-ui);">#USER-{{ $order->user_id ?? 'GUEST' }}</span>
                 </div>
+                @if($order->promotion_code)
+                    <div style="color: var(--muted); font-weight: 500;">Mã giảm giá: <strong style="color:var(--text);">{{ $order->promotion_code }}</strong></div>
+                @endif
+                @if($order->onlinePayment)
+                    <div style="border-top:1px solid var(--line);margin-top:8px;padding-top:10px;color:var(--muted);font-weight:500;">Giao dịch VNPAY</div>
+                    <div style="color:var(--muted);">Mã giao dịch: <strong style="color:var(--text);">{{ $order->onlinePayment->transaction_id }}</strong></div>
+                    <div style="color:var(--muted);">Trạng thái: <strong style="color:var(--text);">{{ $order->onlinePayment->payment_status }}</strong></div>
+                    @if($order->onlinePayment->gateway_response_code)
+                        <div style="color:var(--muted);">Mã phản hồi: <strong style="color:var(--text);">{{ $order->onlinePayment->gateway_response_code }}</strong></div>
+                    @endif
+                @endif
             </div>
 
         </div>

@@ -8,6 +8,7 @@ use App\Models\OrderItem;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Http\Request;
+use Illuminate\Database\QueryException;
 
 class CartController extends Controller
 {
@@ -25,32 +26,52 @@ class CartController extends Controller
     // thêm sản phẩm vào giỏ hàng
     public function addToCart(Request $request)
     {
+        $validated = $request->validate([
+            'product_size_id' => 'required|integer|exists:product_sizes,id',
+            'quantity' => 'required|integer|min:1|max:99',
+        ]);
         $userId = Auth::id();
-        $productSizeId = $request->input('product_size_id');
-        $quantity = $request->input('quantity', 1);
+        $productSizeId = $validated['product_size_id'];
+        $quantity = $validated['quantity'];
 
-        // 1. Kiểm tra tồn kho
-        $size = ProductSize::findOrFail($productSizeId);
-        if ($size->stock_quantity < $quantity) {
-            return redirect()->back()->with('error', 'Số lượng tồn kho không đủ!');
-        }
+        try {
+            DB::transaction(function () use ($userId, $productSizeId, $quantity) {
+                $size = ProductSize::with('product')->lockForUpdate()->findOrFail($productSizeId);
+                abort_unless($size->is_active && $size->product->is_active, 404);
 
-        // 2. Kiểm tra sản phẩm đã có trong giỏ chưa
-        $cartItem = CartItem::where('user_id', $userId)
-            ->where('product_size_id', $productSizeId)
-            ->first();
+                $cartItem = CartItem::where('user_id', $userId)
+                    ->where('product_size_id', $productSizeId)
+                    ->lockForUpdate()
+                    ->first();
+                $targetQuantity = ($cartItem?->quantity ?? 0) + $quantity;
 
-        if ($cartItem) {
-            if ($size->stock_quantity < ($cartItem->quantity + $quantity)) {
+                if ($size->stock_quantity < $targetQuantity) {
+                    throw new \RuntimeException('Số lượng tồn kho không đủ cho sản phẩm đã chọn.');
+                }
+
+                if ($cartItem) {
+                    $cartItem->update(['quantity' => $targetQuantity]);
+                } else {
+                    CartItem::create([
+                        'user_id' => $userId,
+                        'product_size_id' => $productSizeId,
+                        'quantity' => $quantity,
+                    ]);
+                }
+            });
+        } catch (\RuntimeException $e) {
+            return redirect()->back()->with('error', $e->getMessage());
+        } catch (QueryException $e) {
+            // The unique index is the final guard if two add-to-cart requests race.
+            $item = CartItem::where('user_id', $userId)->where('product_size_id', $productSizeId)->first();
+            if (!$item) {
+                throw $e;
+            }
+            $size = ProductSize::findOrFail($productSizeId);
+            if ($item->quantity + $quantity > $size->stock_quantity) {
                 return redirect()->back()->with('error', 'Tổng số lượng vượt quá tồn kho hiện tại!');
             }
-            $cartItem->increment('quantity', $quantity);
-        } else {
-            CartItem::create([
-                'user_id' => $userId,
-                'product_size_id' => $productSizeId,
-                'quantity' => $quantity
-            ]);
+            $item->increment('quantity', $quantity);
         }
 
         // Trở lại trang trước đó và hiển thị thông báo xanh (Session flash)
@@ -60,6 +81,7 @@ class CartController extends Controller
     // Cập nhật số lượng sản phẩm trong giỏ hàng
     public function updateQuantity(Request $request, $id)
     {
+        $request->validate(['quantity' => 'required|integer|min:0|max:99']);
         $userId = Auth::id();
         $newQuantity = (int) $request->input('quantity'); // Lấy từ button submit
 

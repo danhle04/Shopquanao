@@ -15,6 +15,8 @@ use App\Http\Controllers\AdminController;
 use App\Http\Controllers\Admin\AdminOrderController;
 use App\Http\Controllers\CartController;
 use App\Http\Controllers\OrderController;
+use App\Http\Controllers\ProductReviewController;
+use App\Http\Controllers\Admin\PromotionController;
 
 // Server-to-server payment confirmation from VNPAY (must be public).
 Route::get('/vnpay/ipn', [OrderController::class, 'vnpayIpn'])->name('vnpay.ipn');
@@ -35,6 +37,8 @@ Route::middleware('auth')->group(function () {
     // checkout
     Route::get('/checkout', [OrderController::class, 'checkoutPage'])->name('checkout.index');
     Route::post('/checkout', [OrderController::class, 'checkout'])->name('checkout.process');
+    Route::post('/checkout/promotion', [OrderController::class, 'applyPromotion'])->name('checkout.promotion.apply');
+    Route::delete('/checkout/promotion', [OrderController::class, 'removePromotion'])->name('checkout.promotion.remove');
     Route::get('/checkout/success', [OrderController::class, 'checkoutSuccess'])->name('checkout.success');
 
     // order khách hàng
@@ -42,6 +46,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/my-orders/{id}', [OrderController::class, 'orderDetail'])->name('customer.orders.show');
     Route::post('/my-orders/{id}/cancel', [OrderController::class, 'cancelOrder'])->name('customer.orders.cancel');
     Route::post('/my-orders/{id}/reorder', [OrderController::class, 'reorder'])->name('customer.orders.reorder');
+    Route::post('/products/{product}/reviews', [ProductReviewController::class, 'store'])->name('products.reviews.store');
 
     // profile cập nhật mật khẩu
     Route::get('/profile/password', function () {
@@ -72,6 +77,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
     // Quản lý sản phẩm
     Route::resource('products', ProductController::class)
         ->except(['show']);
+    Route::resource('promotions', PromotionController::class)->except(['show']);
 });
 
 // route chưa đăng nhập

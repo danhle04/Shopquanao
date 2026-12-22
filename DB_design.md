@@ -14,7 +14,10 @@ erDiagram
     USERS ||--o{ ORDERS : places
     ORDERS ||--o{ ORDER_ITEMS : contains
     PRODUCT_SIZES ||--o{ ORDER_ITEMS : ordered_as
-    ORDERS ||--o{ ONLINE_PAYMENTS : records
+    ORDERS ||--o| ONLINE_PAYMENTS : records
+    PROMOTIONS ||--o{ ORDERS : applied_to
+    PRODUCTS ||--o{ PRODUCT_REVIEWS : receives
+    USERS ||--o{ PRODUCT_REVIEWS : writes
 ```
 
 `cart_items` nối người dùng với kích thước sản phẩm trong giỏ. `order_items` nối đơn hàng với kích thước sản phẩm đã đặt.
@@ -95,12 +98,16 @@ Giá bán ở thời điểm đặt hàng được tính bằng `products.base_p
 | `quantity` | INT UNSIGNED | Số lượng |
 | `created_at`, `updated_at` | TIMESTAMP | Laravel timestamps |
 
+Ràng buộc unique ghép trên (`user_id`, `product_size_id`) bảo đảm mỗi khách chỉ có một dòng cho cùng một size sản phẩm.
+
 ### `orders` — đơn hàng
 
 | Cột | Kiểu | Ràng buộc / ý nghĩa |
 | --- | --- | --- |
 | `id` | BIGINT, tự tăng | Khóa chính |
 | `user_id` | BIGINT | FK → `users.id`, xóa user thì xóa đơn hàng |
+| `promotion_id` | BIGINT, nullable | FK → `promotions.id`, xóa mã thì giữ đơn và đặt FK về null |
+| `promotion_code` | VARCHAR(50), nullable | Bản chụp mã khuyến mãi tại thời điểm đặt hàng |
 | `shipping_name` | VARCHAR(255) | Tên người nhận |
 | `shipping_address` | VARCHAR(500) | Địa chỉ nhận hàng |
 | `shipping_phone` | VARCHAR(20) | Số điện thoại nhận hàng |
@@ -130,11 +137,21 @@ Giá bán ở thời điểm đặt hàng được tính bằng `products.base_p
 | Cột | Kiểu | Ràng buộc / ý nghĩa |
 | --- | --- | --- |
 | `id` | BIGINT, tự tăng | Khóa chính |
-| `order_id` | BIGINT | FK → `orders.id`, xóa đơn thì xóa bản ghi thanh toán |
+| `order_id` | BIGINT | FK → `orders.id`, unique; xóa đơn thì xóa bản ghi thanh toán |
 | `transaction_id` | VARCHAR(255) | Mã giao dịch |
+| `gateway_response_code` | VARCHAR(20), nullable | Mã phản hồi VNPAY |
+| `gateway_transaction_status` | VARCHAR(20), nullable | Trạng thái giao dịch VNPAY |
 | `payment_status` | ENUM | `DangThanhToan`, `ThanhToanThatBai`, `ThanhToanThanhCong`; mặc định `DangThanhToan` |
 | `amount` | DECIMAL(12,2) | Số tiền giao dịch |
 | `created_at`, `updated_at` | TIMESTAMP | Laravel timestamps |
+
+### `promotions` — mã khuyến mãi
+
+Lưu mã duy nhất, loại giảm (`percent` hoặc `fixed`), giá trị giảm, mức đơn tối thiểu, mức giảm tối đa tùy chọn, giới hạn/lượt dùng, thời hạn và trạng thái bật/tắt.
+
+### `product_reviews` — đánh giá sản phẩm
+
+Lưu sản phẩm, khách hàng, số sao từ 1 đến 5, nhận xét và thời điểm tạo. Mỗi khách chỉ có một đánh giá cho một sản phẩm; chỉ khách đã nhận sản phẩm mới được gửi hoặc cập nhật đánh giá.
 
 ## Quan hệ Eloquent
 
@@ -142,16 +159,17 @@ Giá bán ở thời điểm đặt hàng được tính bằng `products.base_p
 - `Product hasMany ProductSize` và `ProductImage`.
 - `User hasMany CartItem` và `Order`.
 - `CartItem belongsTo User` và `ProductSize`.
-- `Order hasMany OrderItem` và `OnlinePayment`; `OrderItem belongsTo Order` và `ProductSize`.
+- `Order hasMany OrderItem`, belongsTo Promotion và có một OnlinePayment; `OrderItem belongsTo Order` và `ProductSize`.
+- `Product hasMany ProductReview`; `ProductReview belongsTo Product` và User.
 - `ProductSize belongsTo Product`, đồng thời có nhiều `CartItem` và `OrderItem`.
 
-Các khóa ngoại trong migration dùng `ON DELETE CASCADE`. `users.email` là cột duy nhất; migration hiện tại không đặt unique constraint ghép cho cặp `user_id`/`product_size_id` trong giỏ.
+Các khóa ngoại dùng cascade hoặc set-null theo mục đích lưu lịch sử đơn. `users.email`, mã khuyến mãi, cặp giỏ hàng và cặp đánh giá sản phẩm/người dùng có ràng buộc duy nhất.
 
 ## Luồng dữ liệu đặt hàng
 
-Controller tính đơn giá từ giá cơ bản và phụ phí kích thước, lưu đơn hàng cùng chi tiết, rồi trừ tồn kho trong một database transaction. Nếu thanh toán VNPAY bị hủy/thất bại, luồng callback hoàn lại tồn kho và cập nhật trạng thái đơn. Phương thức `VNPAYQR`/`VNBANK` từ form được lưu trong `orders.payment_method` dưới giá trị `Online`.
+Controller tính đơn giá từ giá cơ bản và phụ phí kích thước, áp dụng mã khuyến mãi hợp lệ, lưu đơn hàng cùng chi tiết, rồi khóa và trừ tồn kho trong một database transaction. Khi tạo thanh toán VNPAY, hệ thống tạo bản ghi `online_payments`; callback hợp lệ cập nhật mã giao dịch, mã phản hồi và trạng thái giao dịch. Nếu thanh toán thất bại/hủy, hệ thống ghi nhận thất bại và hoàn tồn kho. Phương thức `VNPAYQR`/`VNBANK` từ form được lưu trong `orders.payment_method` dưới giá trị `Online`.
 
-Migration và seeder tạo/sử dụng bảng `online_payments`; callback thanh toán hiện cập nhật trạng thái trên `orders` nhưng chưa tạo bản ghi giao dịch mới trong bảng này.
+Mã khuyến mãi được quản trị viên tạo trong trang quản trị; khách nhập mã ở bước checkout. Đánh giá chỉ được gửi bởi tài khoản có đơn hàng đã giao sản phẩm tương ứng.
 
 ## Bảng Laravel hỗ trợ
 

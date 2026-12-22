@@ -111,7 +111,7 @@
                             <span style="color: var(--text); font-weight: 600;">+{{ number_format(($order->shipping_fee ?? 0) / 1000, 0, ',', '.') }}K</span>
                         </div>
                         <div style="display: flex; justify-content: space-between; color: var(--muted);">
-                            <span>Khấu trừ giảm giá</span>
+                            <span>Khấu trừ giảm giá{{ $order->promotion_code ? ' (' . $order->promotion_code . ')' : '' }}</span>
                             <span style="color: var(--text); font-weight: 600;">-{{ number_format(($order->discount_amount ?? 0) / 1000, 0, ',', '.') }}K</span>
                         </div>
 

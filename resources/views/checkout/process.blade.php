@@ -32,6 +32,25 @@
             </div>
         </div>
 
+        @if(session('success'))
+            <div style="padding:12px 16px;background:#ecfdf5;color:#166534;border-radius:var(--radius);font-size:12px;font-weight:700;">{{ session('success') }}</div>
+        @endif
+        <div style="padding:18px;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);">
+            <div style="font-weight:700;font-size:12px;margin-bottom:10px;">MÃ KHUYẾN MÃI</div>
+            @if($promotion)
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+                    <span style="color:#15803d;font-weight:700;">{{ $promotionCode }} đã áp dụng — giảm {{ number_format($discountAmount, 0, ',', '.') }}₫</span>
+                    <form method="POST" action="{{ route('checkout.promotion.remove') }}">@csrf @method('DELETE')<button type="submit" style="padding:8px 12px;border:1px solid var(--line-2);border-radius:5px;background:transparent;color:var(--text);cursor:pointer;">Gỡ mã</button></form>
+                </div>
+            @else
+                <form method="POST" action="{{ route('checkout.promotion.apply') }}" style="display:flex;gap:8px;flex-wrap:wrap;">
+                    @csrf
+                    <input name="promo_code" maxlength="50" value="{{ old('promo_code') }}" placeholder="Nhập mã giảm giá" required style="flex:1;min-width:180px;padding:10px;border:1px solid var(--line-2);border-radius:5px;background:var(--bg);color:var(--text);">
+                    <button type="submit" style="padding:10px 16px;border:0;border-radius:5px;background:var(--text);color:var(--bg);font-weight:700;cursor:pointer;">Áp dụng</button>
+                </form>
+            @endif
+        </div>
+
         <form action="{{ route('checkout.process') }}" method="POST" id="checkout-form" style="margin: 0; display: flex; flex-direction: column; gap: 24px;">
             @csrf
 
@@ -83,17 +102,17 @@
                             <div style="display: flex; flex-direction: column; gap: 6px;">
                                 <label style="font-family: var(--font-ui); font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted);">Quận / Huyện</label>
                                 <select name="district" required style="background: var(--bg); border: 1px solid var(--line-2); border-radius: 4px; padding: 10px 12px; font-size: 12px; outline: none; color: var(--text); font-family: var(--font-body); height: 38px; cursor: pointer;">
-                                    <option value="Quận 5">Quận 5</option>
-                                    <option value="Quận 1">Quận 1</option>
-                                    <option value="Quận 3">Quận 3</option>
+                                    <option value="Quận 5" @selected(old('district') === 'Quận 5')>Quận 5</option>
+                                    <option value="Quận 1" @selected(old('district') === 'Quận 1')>Quận 1</option>
+                                    <option value="Quận 3" @selected(old('district') === 'Quận 3')>Quận 3</option>
                                 </select>
                             </div>
                             <div style="display: flex; flex-direction: column; gap: 6px;">
                                 <label style="font-family: var(--font-ui); font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted);">Tỉnh / Thành phố</label>
                                 <select name="city" required style="background: var(--bg); border: 1px solid var(--line-2); border-radius: 4px; padding: 10px 12px; font-size: 12px; outline: none; color: var(--text); font-family: var(--font-body); height: 38px; cursor: pointer;">
-                                    <option value="TP. Hồ Chí Minh">TP. Hồ Chí Minh</option>
-                                    <option value="Hà Nội">Hà Nội</option>
-                                    <option value="Tỉnh thành khác">Tỉnh thành khác</option>
+                                    <option value="TP. Hồ Chí Minh" @selected($selectedCity === 'TP. Hồ Chí Minh')>TP. Hồ Chí Minh</option>
+                                    <option value="Hà Nội" @selected($selectedCity === 'Hà Nội')>Hà Nội</option>
+                                    <option value="Tỉnh thành khác" @selected($selectedCity === 'Tỉnh thành khác')>Tỉnh thành khác</option>
                                 </select>
                             </div>
                         </div>
@@ -199,8 +218,16 @@
             </div>
             <div style="display: flex; justify-content: space-between; color: var(--muted);">
                 <span>Cước phí vận chuyển</span>
-                <span id="ui-shipping" style="font-family: var(--font-ui); color: #10b981; font-weight: 700; font-size: 10px; letter-spacing: 0.05em;">MIỄN PHÍ</span>
+                <span id="ui-shipping" style="font-family: var(--font-ui); color: var(--text); font-weight: 700; font-size: 10px; letter-spacing: 0.05em;">{{ number_format($shippingFee / 1000, 0, ',', '.') }}K</span>
             </div>
+            @if($promotion)
+            <div style="display:flex;justify-content:space-between;color:#15803d;">
+                <span>Giảm giá ({{ $promotionCode }})</span>
+                <span id="ui-discount" data-value="{{ $discountAmount }}">−{{ number_format($discountAmount, 0, ',', '.') }}₫</span>
+            </div>
+            @else
+            <span id="ui-discount" data-value="0" style="display:none"></span>
+            @endif
 
             <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--line); padding-top: 14px; margin-top: 4px;">
                 <span style="font-family: var(--font-ui); font-size: 11px; font-weight: 700; color: var(--text);">TỔNG CỘNG CUỐI:</span>
@@ -231,6 +258,7 @@
 
 <script>
     const subtotal = parseInt(document.getElementById('ui-subtotal').getAttribute('data-value')) || 0;
+    const discount = parseInt(document.getElementById('ui-discount').getAttribute('data-value')) || 0;
 
     document.querySelector('select[name="city"]').addEventListener('change', function () {
         let city = this.value;
@@ -257,9 +285,11 @@
             shippingEl.style.color = "var(--text)";
         }
 
-        let finalTotal = subtotal + fee;
+        let finalTotal = Math.max(0, subtotal + fee - discount);
         totalEl.innerText = finalTotal.toLocaleString('vi-VN') + "₫";
     }
+
+    updateShippingUI({{ $shippingFee }});
 
     function goToPaymentStep() {
         const inputs = ['last_name', 'first_name', 'email', 'receiver_phone', 'shipping_address'];

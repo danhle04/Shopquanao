@@ -66,7 +66,7 @@ class AdminOrderController extends Controller
             abort(403, 'Bạn không có quyền truy cập trang quản trị này.');
         }
 
-        $order = Order::with(['user', 'items.productSize.product.images', 'onlinePayments'])
+        $order = Order::with(['user', 'items.productSize.product.images', 'onlinePayment'])
             ->findOrFail($id);
 
         return view('admin.orders.show', compact('order'));

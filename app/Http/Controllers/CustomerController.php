@@ -4,6 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Models\Category;
 use App\Models\Product;
+use App\Models\Order;
+use App\Models\ProductReview;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Http\Request;
 
 class CustomerController extends Controller
@@ -27,7 +30,7 @@ class CustomerController extends Controller
     public function show($id)
     {
         // Lấy sản phẩm cùng với mối quan hệ images và sizes (để tối ưu query)
-        $product = Product::with(['images', 'sizes'])->findOrFail($id);
+        $product = Product::with(['images', 'sizes', 'reviews.user'])->findOrFail($id);
 
         // Lấy các sản phẩm liên quan cùng danh mục (bỏ qua sản phẩm hiện tại) để hiển thị ở dưới
         $relatedProducts = Product::where('category_id', $product->category_id)
@@ -35,7 +38,17 @@ class CustomerController extends Controller
             ->take(4)
             ->get();
 
-        return view('customer.products.show', compact('product', 'relatedProducts'));
+        $reviewCount = $product->reviews->count();
+        $averageRating = $reviewCount ? round($product->reviews->avg('rating'), 1) : null;
+        $existingReview = Auth::check()
+            ? ProductReview::where('product_id', $product->id)->where('user_id', Auth::id())->first()
+            : null;
+        $canReview = Auth::check() && Order::where('user_id', Auth::id())
+            ->where('delivery_status', 'DaGiao')
+            ->whereHas('items.productSize', fn ($query) => $query->where('product_id', $product->id))
+            ->exists();
+
+        return view('customer.products.show', compact('product', 'relatedProducts', 'reviewCount', 'averageRating', 'existingReview', 'canReview'));
     }
 
     public function products(Request $request)

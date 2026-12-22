@@ -6,6 +6,8 @@ use App\Models\Order;
 use App\Models\CartItem;
 use App\Models\OrderItem;
 use App\Models\ProductSize;
+use App\Models\Promotion;
+use App\Models\OnlinePayment;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Http\Request;
@@ -69,20 +71,31 @@ class OrderController extends Controller
 
     public function cancelOrder($id)
     {
-        // Tìm đơn hàng thuộc về chính khách hàng đang đăng nhập
-        $order = Order::where('id', $id)
-            ->where('user_id', Auth::id())
-            ->firstOrFail();
+        $result = DB::transaction(function () use ($id) {
+            $order = Order::where('id', $id)->where('user_id', Auth::id())->lockForUpdate()->firstOrFail();
+            if ($order->delivery_status !== 'ChoXuLy') {
+                return 'processed';
+            }
+            if ($order->payment_method === 'Online') {
+                return 'online';
+            }
 
-        // Điều kiện bảo vệ: Chỉ được phép hủy khi đơn hàng đang ở trạng thái 'ChoXuLy'
-        if ($order->delivery_status !== 'ChoXuLy') {
+            foreach (OrderItem::where('order_id', $order->id)->get() as $item) {
+                ProductSize::whereKey($item->product_size_id)->increment('stock_quantity', $item->quantity);
+            }
+            if ($order->promotion_id) {
+                Promotion::whereKey($order->promotion_id)->where('used_count', '>', 0)->decrement('used_count');
+            }
+            $order->update(['delivery_status' => 'DaHuy']);
+            return 'cancelled';
+        });
+
+        if ($result === 'processed') {
             return redirect()->back()->with('error', 'Đơn hàng đã được xử lý hoặc đang giao, không thể tự hủy.');
         }
-
-        // Cập nhật trạng thái giao hàng thành đã hủy và trạng thái thanh toán (nếu cần)
-        $order->update([
-            'delivery_status' => 'DaHuy'
-        ]);
+        if ($result === 'online') {
+            return redirect()->back()->with('error', 'Đơn hàng thanh toán trực tuyến cần được cửa hàng xác nhận hủy và hoàn tiền.');
+        }
 
         return redirect()->back()->with('success', 'Đơn hàng của bạn đã được hủy thành công.');
     }
@@ -97,8 +110,8 @@ class OrderController extends Controller
             'email' => 'required|email|max:255',
             'receiver_phone' => 'required|string|max:20',
             'shipping_address' => 'required|string|max:500',
-            'district' => 'required|string',
-            'city' => 'required|string',
+            'district' => 'required|string|in:Quận 5,Quận 1,Quận 3',
+            'city' => 'required|string|in:TP. Hồ Chí Minh,Hà Nội,Tỉnh thành khác',
             'payment_method' => 'required|in:COD,VNPAYQR,VNBANK',
         ]);
 
@@ -128,6 +141,8 @@ class OrderController extends Controller
             $shippingFee = 35000;
         }
 
+        $promotionCode = session('promotion_code');
+        $discountAmount = 0;
         $totalAmount = $subtotal + $shippingFee;
 
         // Do not create an order or reserve stock if the VNPAY sandbox is not configured.
@@ -142,15 +157,28 @@ class OrderController extends Controller
         // 4. Sử dụng Database Transaction để xử lý tạo đơn hàng & trừ kho hàng
         DB::beginTransaction();
         try {
+            $promotion = null;
+            if ($promotionCode) {
+                $promotion = Promotion::where('code', strtoupper($promotionCode))->lockForUpdate()->first();
+                if (!$promotion || !$promotion->isAvailableFor($subtotal)) {
+                    throw new \RuntimeException('Mã khuyến mãi không còn hợp lệ hoặc đơn hàng chưa đạt giá trị tối thiểu.');
+                }
+                $discountAmount = $promotion->discountFor($subtotal);
+                $totalAmount = max(0, $subtotal + $shippingFee - $discountAmount);
+                $promotion->increment('used_count');
+            }
+
             $order = new Order();
             $order->user_id = $user->id;
+            $order->promotion_id = $promotion?->id;
+            $order->promotion_code = $promotion?->code;
             $order->shipping_name = $request->first_name . ' ' . $request->last_name;
             $order->shipping_address = $request->shipping_address . ', ' . $request->district . ', ' . $request->city;
             $order->shipping_phone = $request->receiver_phone;
             $order->total_amount = $totalAmount;
             $order->subtotal = $subtotal;
             $order->shipping_fee = $shippingFee;
-            $order->discount_amount = 0;
+            $order->discount_amount = $discountAmount;
 
             if ($request->payment_method === 'COD') {
                 $order->payment_method = 'COD';
@@ -162,9 +190,22 @@ class OrderController extends Controller
             $order->payment_status = 'ChuaThanhToan';
             $order->save();
 
+            if ($request->payment_method !== 'COD') {
+                OnlinePayment::updateOrCreate(
+                    ['order_id' => $order->id],
+                    [
+                        'transaction_id' => 'PENDING-' . $order->id,
+                        'gateway_response_code' => null,
+                        'gateway_transaction_status' => null,
+                        'payment_status' => 'DangThanhToan',
+                        'amount' => $totalAmount,
+                    ]
+                );
+            }
+
             // Kiểm tra kho và tạo chi tiết đơn hàng
             foreach ($cartItems as $item) {
-                $size = $item->productSize;
+                $size = ProductSize::with('product')->lockForUpdate()->findOrFail($item->product_size_id);
 
                 if ($size->stock_quantity < $item->quantity) {
                     throw new \Exception("Sản phẩm {$size->product->name} (Size {$size->name}) đã hết hàng trong kho.");
@@ -187,6 +228,7 @@ class OrderController extends Controller
             // Nếu phương thức thanh toán là COD, xóa giỏ hàng ngay lập tức và chuyển hướng
             if ($request->payment_method === 'COD') {
                 CartItem::where('user_id', $user->id)->delete();
+                session()->forget('promotion_code');
                 return redirect()->route('checkout.success')->with('success', 'Đặt hàng thành công.');
             }
 
@@ -332,7 +374,44 @@ class OrderController extends Controller
             return redirect()->route('cart.index')->with('error', 'Giỏ hàng của bạn đang trống!');
         }
 
-        return view('checkout.process', compact('cartItems'));
+        $subtotal = $cartItems->sum(function ($item) {
+            return ($item->productSize->product->base_price + $item->productSize->extra_price) * $item->quantity;
+        });
+        $promotionCode = session('promotion_code');
+        $promotion = $promotionCode ? Promotion::where('code', strtoupper($promotionCode))->first() : null;
+        if (!$promotion || !$promotion->isAvailableFor((float) $subtotal)) {
+            $promotion = null;
+            $promotionCode = null;
+            session()->forget('promotion_code');
+        }
+        $discountAmount = $promotion?->discountFor((float) $subtotal) ?? 0;
+
+        $selectedCity = old('city', 'TP. Hồ Chí Minh');
+        $shippingFee = in_array($selectedCity, ['TP. Hồ Chí Minh', 'Hà Nội'], true) ? 20000 : 35000;
+
+        return view('checkout.process', compact('cartItems', 'subtotal', 'promotion', 'promotionCode', 'discountAmount', 'shippingFee', 'selectedCity'));
+    }
+
+    public function applyPromotion(Request $request)
+    {
+        $data = $request->validate(['promo_code' => 'required|string|max:50']);
+        $cartItems = CartItem::with('productSize.product')->where('user_id', Auth::id())->get();
+        $subtotal = $cartItems->sum(fn ($item) => ($item->productSize->product->base_price + $item->productSize->extra_price) * $item->quantity);
+        $code = strtoupper(trim($data['promo_code']));
+        $promotion = Promotion::where('code', $code)->first();
+
+        if (!$promotion || !$promotion->isAvailableFor((float) $subtotal)) {
+            return redirect()->route('checkout.index')->withInput()->with('error', 'Mã không hợp lệ, đã hết lượt hoặc đơn hàng chưa đạt giá trị tối thiểu.');
+        }
+
+        session(['promotion_code' => $promotion->code]);
+        return redirect()->route('checkout.index')->with('success', 'Đã áp dụng mã ' . $promotion->code . '.');
+    }
+
+    public function removePromotion()
+    {
+        session()->forget('promotion_code');
+        return redirect()->route('checkout.index')->with('success', 'Đã gỡ mã khuyến mãi.');
     }
 
     /** Handle VNPAY's server-to-server payment notification. */
@@ -372,10 +451,37 @@ class OrderController extends Controller
             return response()->json(['RspCode' => '02', 'Message' => 'Order already confirmed']);
         }
 
+        $success = ($data['vnp_ResponseCode'] ?? '') === '00'
+            && ($data['vnp_TransactionStatus'] ?? '') === '00';
+        $providerTransactionId = trim((string) ($data['vnp_TransactionNo'] ?? ''));
+        OnlinePayment::updateOrCreate(
+            ['order_id' => $order->id],
+            [
+                'transaction_id' => $providerTransactionId !== '' ? $providerTransactionId : 'VNPAY-REF-' . $order->id,
+                'gateway_response_code' => (string) ($data['vnp_ResponseCode'] ?? ''),
+                'gateway_transaction_status' => (string) ($data['vnp_TransactionStatus'] ?? ''),
+                'payment_status' => $success ? 'ThanhToanThanhCong' : 'ThanhToanThatBai',
+                'amount' => $order->total_amount,
+            ]
+        );
+
         // A valid notification for an unsuccessful transaction must not mark the order paid.
-        if (($data['vnp_ResponseCode'] ?? '') === '00'
-            && ($data['vnp_TransactionStatus'] ?? '') === '00') {
+        if ($success) {
             $order->update(['payment_status' => 'DaThanhToan']);
+        } else {
+            DB::transaction(function () use ($order) {
+                $lockedOrder = Order::whereKey($order->id)->lockForUpdate()->first();
+                if (!$lockedOrder || $lockedOrder->delivery_status === 'DaHuy' || $lockedOrder->payment_status === 'DaThanhToan') {
+                    return;
+                }
+                foreach (OrderItem::where('order_id', $lockedOrder->id)->get() as $item) {
+                    ProductSize::whereKey($item->product_size_id)->increment('stock_quantity', $item->quantity);
+                }
+                if ($lockedOrder->promotion_id) {
+                    Promotion::whereKey($lockedOrder->promotion_id)->where('used_count', '>', 0)->decrement('used_count');
+                }
+                $lockedOrder->update(['delivery_status' => 'DaHuy']);
+            });
         }
 
         return response()->json(['RspCode' => '00', 'Message' => 'Confirm Success']);
@@ -407,7 +513,7 @@ class OrderController extends Controller
                 }
             }
 
-            $secureHash = hash_hmac('sha512', $hashData, env('VNPAY_HASH_SECRET'));
+            $secureHash = hash_hmac('sha512', $hashData, (string) config('services.vnpay.hash_secret'));
 
             if ($secureHash !== $vnp_SecureHash) {
                 return redirect()->route('cart.index')->with('error', 'Chữ ký phản hồi từ cổng thanh toán không hợp lệ.');
@@ -427,22 +533,47 @@ class OrderController extends Controller
                 $order->payment_status = 'DaThanhToan';
                 $order->save();
 
+                $providerTransactionId = trim((string) $request->input('vnp_TransactionNo', ''));
+                OnlinePayment::updateOrCreate(
+                    ['order_id' => $order->id],
+                    [
+                        'transaction_id' => $providerTransactionId !== '' ? $providerTransactionId : 'VNPAY-REF-' . $order->id,
+                        'gateway_response_code' => (string) $request->vnp_ResponseCode,
+                        'gateway_transaction_status' => (string) $request->vnp_TransactionStatus,
+                        'payment_status' => 'ThanhToanThanhCong',
+                        'amount' => $order->total_amount,
+                    ]
+                );
+
                 // Xóa sạch giỏ hàng của khách sau khi thanh toán thành công
                 CartItem::where('user_id', $user->id)->delete();
+                session()->forget('promotion_code');
 
                 session()->flash('success', 'Thanh toán đơn hàng qua cổng VNPAY thành công!');
             } else {
                 // SỬA LỖI: Trường hợp khách hủy thanh toán -> Hoàn trả lại số lượng kho hàng
-                $orderItems = OrderItem::where('order_id', $order->id)->get();
-                foreach ($orderItems as $item) {
-                    ProductSize::where('id', $item->product_size_id)
-                        ->increment('stock_quantity', $item->quantity);
-                }
-
-                // Cập nhật trạng thái hủy đơn do thanh toán thất bại
-                $order->delivery_status = 'DaHuy';
-                $order->payment_status = 'ChuaThanhToan';
-                $order->save();
+                DB::transaction(function () use ($order, $request) {
+                    $payment = OnlinePayment::updateOrCreate(
+                        ['order_id' => $order->id],
+                        [
+                            'transaction_id' => trim((string) $request->input('vnp_TransactionNo', '')) ?: 'VNPAY-REF-' . $order->id,
+                            'gateway_response_code' => (string) $request->vnp_ResponseCode,
+                            'gateway_transaction_status' => (string) $request->vnp_TransactionStatus,
+                            'payment_status' => 'ThanhToanThatBai',
+                            'amount' => $order->total_amount,
+                        ]
+                    );
+                    if ($order->delivery_status !== 'DaHuy') {
+                        foreach (OrderItem::where('order_id', $order->id)->get() as $item) {
+                            ProductSize::whereKey($item->product_size_id)->increment('stock_quantity', $item->quantity);
+                        }
+                        if ($order->promotion_id) {
+                            Promotion::whereKey($order->promotion_id)->where('used_count', '>', 0)->decrement('used_count');
+                        }
+                        $order->update(['delivery_status' => 'DaHuy', 'payment_status' => 'ChuaThanhToan']);
+                    }
+                });
+                session()->forget('promotion_code');
 
                 return redirect()->route('cart.index')->with('error', 'Giao dịch không thành công. Bạn đã hủy thanh toán hoặc tài khoản không đủ số dư.');
             }

@@ -7,6 +7,12 @@
 @section('content')
 <div style="display: flex; flex-direction: column; gap: 24px; width: 100%;">
 
+    <div>
+        <a href="{{ route('admin.dashboard') }}" style="display:inline-flex;align-items:center;gap:7px;padding:9px 13px;border:1px solid var(--line-2);border-radius:5px;color:var(--text);text-decoration:none;font-family:var(--font-ui);font-size:11px;font-weight:700;">
+            <i class="ti ti-arrow-left"></i> VỀ TRANG QUẢN TRỊ
+        </a>
+    </div>
+
     <div class="stat-grid">
         <div class="stat-card">
             <span class="stat-label">TỔNG ĐƠN HÀNG</span>

@@ -30,6 +30,13 @@
             <!-- <p class="text-xs text-[#e63946] font-bold mt-1 mb-10 uppercase tracking-widest">Rebel Since {{ Auth::user()->created_at->format('Y') }}</p> -->
 
             <nav class="w-full space-y-2 flex-grow">
+                @if(Auth::user()->role === 'Admin')
+                    <a href="{{ route('admin.dashboard') }}" class="flex items-center gap-3 px-6 py-3 rounded-lg font-bold text-sm text-gray-700 bg-white border border-gray-200 hover:bg-gray-100 transition-colors">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10.5 12 3l9 7.5M5 9v11h14V9M9 20v-6h6v6"></path></svg>
+                        Về trang quản trị
+                    </a>
+                @endif
+
                 <a href="{{ route('profile.index') }}" class="flex items-center gap-3 px-6 py-3 rounded-lg font-bold text-sm transition-colors {{ request()->routeIs('profile.index') ? 'bg-[#e63946] text-white' : 'text-gray-600 hover:bg-[#e63946]/10 hover:text-[#e63946]' }}">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path></svg>
                     Hồ sơ

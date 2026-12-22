@@ -26,6 +26,13 @@
             <input type="text" id="reg-phone" name="phone_number" value="{{ old('phone_number') }}" required placeholder="0244 567 891" class="w-full bg-[#F0EFE9] border border-[#DCDAD2] rounded-lg p-3 outline-none focus:border-gray-500">
             <p id="err-phone" class="text-red-500 text-xs mt-1 font-semibold">@error('phone_number') {{ $message }} @enderror</p>
         </div>
+
+        <div>
+            <label class="block text-xs font-bold text-gray-500 uppercase tracking-wide mb-1">Mã giới thiệu của bạn bè (nếu có)</label>
+            <input type="text" name="referral_code" value="{{ old('referral_code') }}" maxlength="20" placeholder="Ví dụ: KRAB12CD34" class="w-full bg-[#F0EFE9] border border-[#DCDAD2] rounded-lg p-3 outline-none focus:border-gray-500 uppercase">
+            @error('referral_code') <p class="text-red-500 text-xs mt-1 font-semibold">{{ $message }}</p> @enderror
+            <p class="text-xs text-gray-500 mt-1">Nhập mã người quen để cả hai nhận mã miễn phí vận chuyển.</p>
+        </div>
         
         <div class="relative">
             <label class="block text-xs font-bold text-gray-500 uppercase tracking-wide mb-1">Mật khẩu</label>

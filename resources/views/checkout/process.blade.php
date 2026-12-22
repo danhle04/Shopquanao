@@ -39,7 +39,7 @@
             <div style="font-weight:700;font-size:12px;margin-bottom:10px;">MÃ KHUYẾN MÃI</div>
             @if($promotion)
                 <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
-                    <span style="color:#15803d;font-weight:700;">{{ $promotionCode }} đã áp dụng — giảm {{ number_format($discountAmount, 0, ',', '.') }}₫</span>
+                    <span style="color:#15803d;font-weight:700;">{{ $promotionCode }} đã áp dụng — {{ $promotion?->discount_type === 'shipping' ? 'miễn phí vận chuyển' : 'giảm ' . number_format($discountAmount, 0, ',', '.') . '₫' }}</span>
                     <form method="POST" action="{{ route('checkout.promotion.remove') }}">@csrf @method('DELETE')<button type="submit" style="padding:8px 12px;border:1px solid var(--line-2);border-radius:5px;background:transparent;color:var(--text);cursor:pointer;">Gỡ mã</button></form>
                 </div>
             @else
@@ -223,7 +223,7 @@
             @if($promotion)
             <div style="display:flex;justify-content:space-between;color:#15803d;">
                 <span>Giảm giá ({{ $promotionCode }})</span>
-                <span id="ui-discount" data-value="{{ $discountAmount }}">−{{ number_format($discountAmount, 0, ',', '.') }}₫</span>
+                <span id="ui-discount" data-value="{{ $discountAmount }}" data-shipping-promo="{{ $promotion?->discount_type === 'shipping' ? '1' : '0' }}">−{{ number_format($discountAmount, 0, ',', '.') }}₫</span>
             </div>
             @else
             <span id="ui-discount" data-value="0" style="display:none"></span>
@@ -258,7 +258,9 @@
 
 <script>
     const subtotal = parseInt(document.getElementById('ui-subtotal').getAttribute('data-value')) || 0;
-    const discount = parseInt(document.getElementById('ui-discount').getAttribute('data-value')) || 0;
+    const discountElement = document.getElementById('ui-discount');
+    const discount = parseInt(discountElement.getAttribute('data-value')) || 0;
+    const freeShippingPromo = discountElement.getAttribute('data-shipping-promo') === '1';
 
     document.querySelector('select[name="city"]').addEventListener('change', function () {
         let city = this.value;
@@ -274,6 +276,7 @@
     });
 
     function updateShippingUI(fee) {
+        const effectiveDiscount = freeShippingPromo ? fee : discount;
         const shippingEl = document.getElementById('ui-shipping');
         const totalEl = document.getElementById('ui-total');
 
@@ -285,7 +288,8 @@
             shippingEl.style.color = "var(--text)";
         }
 
-        let finalTotal = Math.max(0, subtotal + fee - discount);
+        discountElement.innerText = '−' + effectiveDiscount.toLocaleString('vi-VN') + '₫';
+        let finalTotal = Math.max(0, subtotal + fee - effectiveDiscount);
         totalEl.innerText = finalTotal.toLocaleString('vi-VN') + "₫";
     }
 

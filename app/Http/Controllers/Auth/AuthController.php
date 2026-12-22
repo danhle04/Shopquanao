@@ -10,6 +10,8 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\Rule;
+use App\Support\FreeShippingReward;
+use Illuminate\Support\Str;
 
 class AuthController extends Controller
 {
@@ -55,6 +57,10 @@ class AuthController extends Controller
     // Đăng ký
     public function register(Request $request)
     {
+        if ($request->filled('referral_code')) {
+            $request->merge(['referral_code' => strtoupper(trim($request->referral_code))]);
+        }
+
         $request->validate([
             'name' => 'required|string|max:255',
             'email' => [
@@ -63,6 +69,7 @@ class AuthController extends Controller
             ],
             'phone_number' => 'required|regex:/(0)[0-9]{9}/',
             'password' => 'required|string|min:8|confirmed', 
+            'referral_code' => 'nullable|string|max:50|exists:users,referral_code',
         ], [
             'email.unique' => 'Email này đã được sử dụng và xác thực.',
         ]);
@@ -73,6 +80,9 @@ class AuthController extends Controller
             'phone_number' => $request->phone_number,
             'password' => Hash::make($request->password),
             'role' => 'KhachHang',
+            'referred_by_user_id' => $request->filled('referral_code')
+                ? User::where('referral_code', strtoupper(trim($request->referral_code)))->value('id')
+                : null,
         ];
 
         // Tạo mã OTP 6 số
@@ -194,7 +204,14 @@ class AuthController extends Controller
                     'email_verified_at' => now()
                 ]);
                 
-                User::create($finalData);
+                $user = User::create(array_merge($finalData, [
+                    'referral_code' => $this->newReferralCode(),
+                ]));
+
+                if ($user->referred_by_user_id) {
+                    FreeShippingReward::issue($user, 'WELCOME');
+                    FreeShippingReward::issue($user->referrer, 'FRIEND');
+                }
             }
             
             session()->forget(['verify_email', 'verify_otp', 'otp_expires_at', 'temp_user_data']);
@@ -203,5 +220,14 @@ class AuthController extends Controller
         }
 
         return redirect()->back()->with('error_otp', 'Mã OTP không chính xác. Vui lòng thử lại!');
+    }
+
+    private function newReferralCode(): string
+    {
+        do {
+            $code = 'KR' . strtoupper(Str::random(8));
+        } while (User::where('referral_code', $code)->exists());
+
+        return $code;
     }
 }

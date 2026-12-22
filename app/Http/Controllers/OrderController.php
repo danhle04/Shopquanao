@@ -21,8 +21,8 @@ class OrderController extends Controller
         $status = $request->query('delivery_status', 'all');
 
         // 1. Lấy danh sách đơn hàng có phân trang
-        $query = Order::with(['items.productSize.product'])
-            ->where('user_id', $userId);
+        $query = $this->customerVisibleOrders(Order::with(['items.productSize.product'])
+            ->where('user_id', $userId));
 
         // Lọc theo tab nếu khách hàng bấm vào link bộ lọc
         if ($status !== 'all') {
@@ -32,7 +32,7 @@ class OrderController extends Controller
         $orders = $query->latest('created_at')->paginate(10);
 
         // 2. LOGIC ĐẾM THỐNG KÊ ĐỒNG BỘ CHUẨN XÁC THEO ADMIN
-        $rawStats = Order::where('user_id', $userId)
+        $rawStats = $this->customerVisibleOrders(Order::where('user_id', $userId))
             ->select('delivery_status', \DB::raw('count(*) as total'))
             ->groupBy('delivery_status')
             ->pluck('total', 'delivery_status')
@@ -51,6 +51,18 @@ class OrderController extends Controller
         return view('customer.orders.index', compact('orders', 'ordersCount'));
     }
 
+    /** Hide unpaid VNPAY checkouts from a customer's order history. */
+    private function customerVisibleOrders($query)
+    {
+        return $query->where(function ($visible) {
+            $visible->where('payment_method', 'COD')
+                ->orWhere(function ($online) {
+                    $online->where('payment_method', 'Online')
+                        ->where('payment_status', 'DaThanhToan');
+                });
+        });
+    }
+
     // Xem chi tiết một đơn hàng cụ thể của khách hàng
     public function orderDetail($id)
     {
@@ -60,6 +72,7 @@ class OrderController extends Controller
         $order = Order::with(['items.productSize.product.images'])
             ->where('id', $id)
             ->where('user_id', $userId)
+            ->tap(fn ($query) => $this->customerVisibleOrders($query))
             ->first();
 
         if (!$order) {
@@ -159,11 +172,13 @@ class OrderController extends Controller
         try {
             $promotion = null;
             if ($promotionCode) {
-                $promotion = Promotion::where('code', strtoupper($promotionCode))->lockForUpdate()->first();
+                $promotion = Promotion::where('code', strtoupper($promotionCode))
+                    ->where(fn ($query) => $query->whereNull('assigned_user_id')->orWhere('assigned_user_id', $user->id))
+                    ->lockForUpdate()->first();
                 if (!$promotion || !$promotion->isAvailableFor($subtotal)) {
                     throw new \RuntimeException('Mã khuyến mãi không còn hợp lệ hoặc đơn hàng chưa đạt giá trị tối thiểu.');
                 }
-                $discountAmount = $promotion->discountFor($subtotal);
+                $discountAmount = $promotion->discountFor($subtotal, $shippingFee);
                 $totalAmount = max(0, $subtotal + $shippingFee - $discountAmount);
                 $promotion->increment('used_count');
             }
@@ -377,17 +392,16 @@ class OrderController extends Controller
         $subtotal = $cartItems->sum(function ($item) {
             return ($item->productSize->product->base_price + $item->productSize->extra_price) * $item->quantity;
         });
+        $selectedCity = old('city', 'TP. Hồ Chí Minh');
+        $shippingFee = in_array($selectedCity, ['TP. Hồ Chí Minh', 'Hà Nội'], true) ? 20000 : 35000;
         $promotionCode = session('promotion_code');
         $promotion = $promotionCode ? Promotion::where('code', strtoupper($promotionCode))->first() : null;
-        if (!$promotion || !$promotion->isAvailableFor((float) $subtotal)) {
+        if (!$promotion || ($promotion->assigned_user_id && (int) $promotion->assigned_user_id !== Auth::id()) || !$promotion->isAvailableFor((float) $subtotal)) {
             $promotion = null;
             $promotionCode = null;
             session()->forget('promotion_code');
         }
-        $discountAmount = $promotion?->discountFor((float) $subtotal) ?? 0;
-
-        $selectedCity = old('city', 'TP. Hồ Chí Minh');
-        $shippingFee = in_array($selectedCity, ['TP. Hồ Chí Minh', 'Hà Nội'], true) ? 20000 : 35000;
+        $discountAmount = $promotion?->discountFor((float) $subtotal, (float) $shippingFee) ?? 0;
 
         return view('checkout.process', compact('cartItems', 'subtotal', 'promotion', 'promotionCode', 'discountAmount', 'shippingFee', 'selectedCity'));
     }
@@ -398,7 +412,9 @@ class OrderController extends Controller
         $cartItems = CartItem::with('productSize.product')->where('user_id', Auth::id())->get();
         $subtotal = $cartItems->sum(fn ($item) => ($item->productSize->product->base_price + $item->productSize->extra_price) * $item->quantity);
         $code = strtoupper(trim($data['promo_code']));
-        $promotion = Promotion::where('code', $code)->first();
+        $promotion = Promotion::where('code', $code)
+            ->where(fn ($query) => $query->whereNull('assigned_user_id')->orWhere('assigned_user_id', Auth::id()))
+            ->first();
 
         if (!$promotion || !$promotion->isAvailableFor((float) $subtotal)) {
             return redirect()->route('checkout.index')->withInput()->with('error', 'Mã không hợp lệ, đã hết lượt hoặc đơn hàng chưa đạt giá trị tối thiểu.');

@@ -88,12 +88,12 @@ class AdminOrderController extends Controller
         return DB::transaction(function () use ($request, $id) {
             $order = Order::lockForUpdate()->findOrFail($id);
 
+            if ($order->delivery_status === 'DaHuy') {
+                return redirect()->back()->with('error', 'Đơn hàng đã hủy không thể đổi trạng thái nữa.');
+            }
+
             // Trường hợp: Admin yêu cầu HỦY ĐƠN
             if ($request->input('delivery_status') === 'DaHuy') {
-                if ($order->delivery_status === 'DaHuy') {
-                    return redirect()->back()->with('error', 'Đơn hàng này đã được hủy từ trước!');
-                }
-
                 // Hoàn trả số lượng sản phẩm về lại kho hàng
                 $items = OrderItem::where('order_id', $order->id)->get();
                 foreach ($items as $item) {

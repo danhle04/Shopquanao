@@ -14,6 +14,13 @@ class ProfileController extends Controller
     {
         // Sử dụng Eloquent ORM lấy user đang đăng nhập
         $user = Auth::user();
+        $shippingRewards = $user->promotions()
+            ->where('discount_type', 'shipping')
+            ->where('used_count', 0)
+            ->where('is_active', true)
+            ->where(function ($query) { $query->whereNull('ends_at')->orWhere('ends_at', '>=', now()); })
+            ->orderByDesc('created_at')
+            ->get();
 
         $profileData = [
             'name'         => $user->name ?? '',
@@ -25,7 +32,7 @@ class ProfileController extends Controller
             'address'      => $user->address ?? '',
         ];
 
-        return view('profile.index', compact('profileData'));
+        return view('profile.index', compact('profileData', 'shippingRewards'));
     }
 
     

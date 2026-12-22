@@ -9,6 +9,7 @@ class Promotion extends Model
     protected $fillable = [
         'code', 'discount_type', 'discount_value', 'minimum_order_amount',
         'maximum_discount_amount', 'usage_limit', 'used_count', 'starts_at', 'ends_at', 'is_active',
+        'assigned_user_id',
     ];
 
     protected $casts = [
@@ -21,6 +22,7 @@ class Promotion extends Model
     ];
 
     public function orders() { return $this->hasMany(Order::class); }
+    public function assignedUser() { return $this->belongsTo(User::class, 'assigned_user_id'); }
 
     public function isAvailableFor(float $subtotal): bool
     {
@@ -32,8 +34,12 @@ class Promotion extends Model
             && $subtotal >= (float) $this->minimum_order_amount;
     }
 
-    public function discountFor(float $subtotal): float
+    public function discountFor(float $subtotal, float $shippingFee = 0): float
     {
+        if ($this->discount_type === 'shipping') {
+            return max(0, round($shippingFee));
+        }
+
         if ($this->discount_type === 'percent') {
             $discount = $subtotal * (float) $this->discount_value / 100;
             if ($this->maximum_discount_amount !== null) {

@@ -7,6 +7,7 @@ use App\Models\Product;
 use App\Models\ProductReview;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use App\Support\FreeShippingReward;
 
 class ProductReviewController extends Controller
 {
@@ -26,11 +27,19 @@ class ProductReviewController extends Controller
             return back()->with('error', 'Bạn cần mua và nhận sản phẩm trước khi đánh giá.');
         }
 
+        $existingReview = ProductReview::where('product_id', $product->id)
+            ->where('user_id', Auth::id())->first();
+
         ProductReview::updateOrCreate(
             ['product_id' => $product->id, 'user_id' => Auth::id()],
             ['rating' => $data['rating'], 'comment' => $data['comment'] ?? null]
         );
 
-        return back()->with('success', 'Đánh giá của bạn đã được lưu.');
+        if (!$existingReview) {
+            $coupon = FreeShippingReward::issue(Auth::user(), 'REVIEW');
+            return back()->with('success', 'Đánh giá đã lưu! Mã miễn phí vận chuyển của bạn: ' . $coupon->code);
+        }
+
+        return back()->with('success', 'Đánh giá của bạn đã được cập nhật.');
     }
 }

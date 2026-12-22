@@ -5,6 +5,20 @@
 @section('content')
     <h1 class="text-3xl font-extrabold uppercase mb-8">Chỉnh Sửa Hồ Sơ</h1>
 
+    <section class="mb-8 rounded-xl border border-[#DCDAD2] bg-white p-5">
+        <h2 class="text-lg font-bold">Giới thiệu bạn bè</h2>
+        <p class="mt-1 text-sm text-gray-600">Gửi mã này cho bạn. Khi bạn của bạn nhập mã lúc đăng ký, mỗi người nhận một mã miễn phí vận chuyển.</p>
+        <div class="mt-3 flex flex-wrap items-center gap-3">
+            <code class="rounded bg-[#F0EFE9] px-4 py-2 text-lg font-bold tracking-wider">{{ auth()->user()->referral_code ?? 'Mã sẽ được tạo sau khi cập nhật hệ thống' }}</code>
+        </div>
+        <h3 class="mt-5 font-bold">Mã miễn phí vận chuyển của bạn</h3>
+        @forelse($shippingRewards as $reward)
+            <p class="mt-2 text-sm">Mã <code class="font-bold">{{ $reward->code }}</code> · dùng một lần, hết hạn {{ $reward->ends_at?->format('d/m/Y') ?? 'không thời hạn' }}. Nhập mã tại bước thanh toán.</p>
+        @empty
+            <p class="mt-2 text-sm text-gray-600">Chưa có mã. Hãy đánh giá sản phẩm đã nhận hoặc đăng ký bằng mã giới thiệu của bạn bè.</p>
+        @endforelse
+    </section>
+
     <form id="profileForm" action="{{ route('profile.update') }}" method="POST" onsubmit="return handleProfileSubmit(event)" novalidate >
         @csrf
         @method('PUT') 

@@ -59,7 +59,10 @@ Route::middleware('auth')->group(function () {
 });
 
 
-Route::prefix('admin')->name('admin.')->group(function () {
+Route::middleware(['auth', \App\Http\Middleware\AdminMiddleware::class])
+    ->prefix('admin')
+    ->name('admin.')
+    ->group(function () {
     Route::get('/', [AdminController::class, 'dashboard'])->name('dashboard');
     Route::get('/tai-khoan', [AdminController::class, 'accounts'])->name('accounts.index');
     Route::get('/tai-khoan/{user}', [AdminController::class, 'showAccount'])->name('accounts.show');
@@ -78,7 +81,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
     Route::resource('products', ProductController::class)
         ->except(['show']);
     Route::resource('promotions', PromotionController::class)->except(['show']);
-});
+    });
 
 // route chưa đăng nhập
 Route::middleware('guest')->group(function () {

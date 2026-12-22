@@ -89,9 +89,8 @@ class OrderController extends Controller
             if ($order->delivery_status !== 'ChoXuLy') {
                 return 'processed';
             }
-            if ($order->payment_method === 'Online') {
-                return 'online';
-            }
+
+            $paidOnline = $order->payment_method === 'Online' && $order->payment_status === 'DaThanhToan';
 
             foreach (OrderItem::where('order_id', $order->id)->get() as $item) {
                 ProductSize::whereKey($item->product_size_id)->increment('stock_quantity', $item->quantity);
@@ -100,14 +99,14 @@ class OrderController extends Controller
                 Promotion::whereKey($order->promotion_id)->where('used_count', '>', 0)->decrement('used_count');
             }
             $order->update(['delivery_status' => 'DaHuy']);
-            return 'cancelled';
+            return $paidOnline ? 'cancelled_paid_online' : 'cancelled';
         });
 
         if ($result === 'processed') {
             return redirect()->back()->with('error', 'Đơn hàng đã được xử lý hoặc đang giao, không thể tự hủy.');
         }
-        if ($result === 'online') {
-            return redirect()->back()->with('error', 'Đơn hàng thanh toán trực tuyến cần được cửa hàng xác nhận hủy và hoàn tiền.');
+        if ($result === 'cancelled_paid_online') {
+            return redirect()->back()->with('success', 'Đơn hàng đã được hủy trước khi cửa hàng xác nhận. Khoản VNPAY đã thanh toán cần cửa hàng xử lý hoàn tiền thủ công.');
         }
 
         return redirect()->back()->with('success', 'Đơn hàng của bạn đã được hủy thành công.');

@@ -116,6 +116,9 @@
                                                 style="font-family: var(--font-body); font-size: 10px; color: var(--muted); margin-top: 2px;">
                                                 SIZE: {{ $size->name }} · {{ $product->category->name ?? 'COLLECTION' }}
                                             </div>
+                                            @if($order->delivery_status === 'DaGiao')
+                                                <a href="{{ route('products.show', $product->id) }}#reviews" style="display:inline-block;margin-top:6px;font-size:10px;font-weight:700;color:var(--accent);text-decoration:underline;">ĐÁNH GIÁ SẢN PHẨM NÀY</a>
+                                            @endif
                                         </div>
 
                                         <!-- Giá tiền dòng -->
@@ -153,9 +156,11 @@
                                                 THEO DÕI
                                             </a>
                                         @elseif($order->delivery_status == 'DaGiao')
-                                            <button class="btn-order-action secondary">
+                                            @if($order->items->isNotEmpty())
+                                            <a href="{{ route('products.show', $order->items->first()->productSize->product_id) }}#reviews" class="btn-order-action secondary" style="text-decoration:none;">
                                                 ĐÁNH GIÁ
-                                            </button>
+                                            </a>
+                                            @endif
                                             <form action="{{ route('customer.orders.reorder', $order->id) }}" method="POST" style="margin: 0; display: inline-block;">
                                                 @csrf
                                                 <button type="submit" class="btn-order-action primary" style="background: var(--text); color: var(--bg); font-family: var(--font-ui); font-size: 11px; font-weight: 700; border: none; padding: 8px 16px; border-radius: 4px; cursor: pointer; text-transform: uppercase; letter-spacing: 0.05em;">

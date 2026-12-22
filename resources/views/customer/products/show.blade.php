@@ -98,7 +98,7 @@
         </div>
     </div>
 
-    <section style="margin-top: 56px; border-top: 1px solid var(--line-2, #ddd); padding-top: 30px;">
+    <section id="reviews" style="margin-top: 56px; border-top: 1px solid var(--line-2, #ddd); padding-top: 30px; scroll-margin-top: 110px;">
         <div style="display:flex; justify-content:space-between; align-items:center; gap:16px; flex-wrap:wrap;">
             <h2 style="font-size:22px; margin:0;">Đánh giá sản phẩm</h2>
             <span style="color:var(--muted);">{{ $reviewCount ? '★ ' . number_format($averageRating, 1) . ' / 5 · ' . $reviewCount . ' đánh giá' : 'Chưa có đánh giá' }}</span>
